@@ -1,0 +1,3165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Niebla de Año Nuevo // Torneo DBD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #080d0b;
+      --surface: #0e1713;
+      --surface-2: #14221b;
+      --snow-white: #f4f9f6;
+      --xmas-green: #22a05a;
+      --xmas-green-bright: #34d37a;
+      --xmas-gold: #f2c94c;
+      --xmas-gold-bright: #fde047;
+      --xmas-red-glow: #e11d48;
+      --muted: #b7c8be;
+      --line: rgba(244, 249, 246, 0.16);
+      --line-strong: rgba(244, 249, 246, 0.36);
+      --display: 'Creepster', cursive;
+      --body: 'Roboto', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--body);
+      background: var(--bg);
+      color: var(--snow-white);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      background-image:
+        linear-gradient(to right, rgba(244,249,246,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(244,249,246,0.025) 1px, transparent 1px),
+        radial-gradient(ellipse 70% 45% at 80% 14%, rgba(34, 160, 90, 0.2), transparent 65%),
+        radial-gradient(ellipse 60% 42% at 18% 76%, rgba(242, 201, 76, 0.12), transparent 65%);
+      background-size: 64px 64px, 64px 64px, 100% 100%, 100% 100%;
+    }
+
+    body.modal-open {
+      position: fixed;
+      left: 0;
+      right: 0;
+      width: 100%;
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
+
+    /* PANTALLA DE CARGA */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #050807;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px;
+      text-align: center;
+      overflow: hidden;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.65s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s ease;
+    }
+    .loading-screen.zoom-out {
+      opacity: 0;
+      transform: scale(1.22);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loading-snow, .loading-snow-2, .loading-snow-3 {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .loading-snow {
+      opacity: 0.45;
+      background-image:
+        radial-gradient(2.4px 2.4px at 45px 70px, rgba(244,249,246,0.95), transparent),
+        radial-gradient(1.8px 1.8px at 210px 140px, rgba(242,201,76,0.75), transparent),
+        radial-gradient(2.6px 2.6px at 370px 45px, rgba(244,249,246,0.85), transparent),
+        radial-gradient(1.6px 1.6px at 510px 210px, rgba(52,211,122,0.6), transparent);
+      background-size: 460px 320px;
+      animation: stormA 10s linear infinite;
+    }
+    .loading-snow-2 {
+      opacity: 0.36;
+      background-image:
+        radial-gradient(3.2px 3.2px at 120px 40px, rgba(244,249,246,0.9), transparent),
+        radial-gradient(2.2px 2.2px at 290px 190px, rgba(242,201,76,0.65), transparent),
+        radial-gradient(2.8px 2.8px at 460px 95px, rgba(225,29,72,0.5), transparent);
+      background-size: 520px 360px;
+      animation: stormB 14s linear infinite;
+    }
+    .loading-snow-3 {
+      opacity: 0.28;
+      background-image:
+        radial-gradient(1.5px 1.5px at 80px 120px, rgba(244,249,246,0.85), transparent),
+        radial-gradient(2px 2px at 240px 260px, rgba(244,249,246,0.75), transparent),
+        radial-gradient(1.8px 1.8px at 420px 160px, rgba(253,224,71,0.55), transparent);
+      background-size: 380px 280px;
+      animation: stormC 7.5s linear infinite;
+    }
+    .loading-title {
+      position: relative;
+      z-index: 1;
+      font-family: var(--display);
+      font-size: clamp(44px, 7vw, 84px);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--snow-white);
+      text-shadow: 0 2px 0 rgba(34, 160, 90, 0.65), 0 0 24px rgba(244, 249, 246, 0.22);
+    }
+    .loading-gif {
+      position: relative;
+      z-index: 1;
+      width: min(210px, 55vw);
+      height: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.85));
+    }
+
+    /* ZOOM IN DE LA INTERFAZ DEL TORNEO */
+    .tournament-stage {
+      transform: scale(0.9);
+      opacity: 0.35;
+      transform-origin: center top;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+    }
+    body.tournament-entered .tournament-stage {
+      transform: none;
+      opacity: 1;
+    }
+    body.skip-loader .tournament-stage {
+      transform: none;
+      opacity: 1;
+      transition: none;
+    }
+    body.is-loading { overflow: hidden; }
+
+    /* TORMENTA NAVIDEÑA */
+    .snow, .snow-layer-2, .snow-layer-3 {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .snow {
+      opacity: 0.42;
+      background-image:
+        radial-gradient(2.4px 2.4px at 45px 70px, rgba(244,249,246,0.95), transparent),
+        radial-gradient(1.8px 1.8px at 210px 140px, rgba(242,201,76,0.75), transparent),
+        radial-gradient(2.6px 2.6px at 370px 45px, rgba(244,249,246,0.85), transparent),
+        radial-gradient(1.6px 1.6px at 510px 210px, rgba(52,211,122,0.6), transparent);
+      background-size: 460px 320px;
+      animation: stormA 10s linear infinite;
+    }
+    .snow-layer-2 {
+      opacity: 0.34;
+      background-image:
+        radial-gradient(3.2px 3.2px at 120px 40px, rgba(244,249,246,0.9), transparent),
+        radial-gradient(2.2px 2.2px at 290px 190px, rgba(242,201,76,0.65), transparent),
+        radial-gradient(2.8px 2.8px at 460px 95px, rgba(225,29,72,0.5), transparent);
+      background-size: 520px 360px;
+      animation: stormB 14s linear infinite;
+    }
+    .snow-layer-3 {
+      opacity: 0.26;
+      background-image:
+        radial-gradient(1.5px 1.5px at 80px 120px, rgba(244,249,246,0.85), transparent),
+        radial-gradient(2px 2px at 240px 260px, rgba(244,249,246,0.75), transparent),
+        radial-gradient(1.8px 1.8px at 420px 160px, rgba(253,224,71,0.55), transparent);
+      background-size: 380px 280px;
+      animation: stormC 7.5s linear infinite;
+    }
+    @keyframes stormA { from { background-position: 0 0; } to { background-position: -140px 320px; } }
+    @keyframes stormB { from { background-position: 0 -60px; } to { background-position: -210px 360px; } }
+    @keyframes stormC { from { background-position: 0 0; } to { background-position: -95px 280px; } }
+
+    @keyframes xmasGoldGlowLoop {
+      0%, 100% {
+        filter: drop-shadow(0 0 5px rgba(242, 201, 76, 0.36)) drop-shadow(0 0 12px rgba(253, 224, 71, 0.18));
+      }
+      50% {
+        filter: drop-shadow(0 0 9px rgba(253, 224, 71, 0.56)) drop-shadow(0 0 18px rgba(242, 201, 76, 0.28));
+      }
+    }
+
+    .gold-glow-wrap { display: block; position: relative; height: 100%; animation: xmasGoldGlowLoop 2.8s ease-in-out infinite; }
+    .gold-glow-wrap.inline-wrap { display: inline-flex; flex: 1; height: auto; }
+    .gold-glow-wrap.shrink-wrap { display: inline-flex; flex: 0 0 auto; height: auto; }
+
+    .cut-round { border-radius: 18px; }
+    .cut-round-sm { border-radius: 14px; }
+
+    /* TOPBAR */
+    header {
+      position: sticky; top: 0; z-index: 25;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 13, 11, 0.94);
+      backdrop-filter: blur(10px);
+    }
+    .nav-inner {
+      max-width: 1440px; margin: 0 auto; padding: 0 24px; height: 60px;
+      display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-panel {
+      display: none; font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+      padding: 9px 15px; background: var(--surface); color: var(--xmas-green-bright);
+      border: 1px solid var(--xmas-green-bright); border-radius: 10px; cursor: pointer;
+    }
+    .btn-panel.visible { display: inline-flex; align-items: center; }
+    .btn-panel:hover { background: var(--surface-2); }
+
+    .btn-burger {
+      width: 46px; height: 40px; background: var(--surface); border: 1.5px solid var(--xmas-gold);
+      border-radius: 12px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+    }
+    .btn-burger span { width: 20px; height: 2px; background: var(--xmas-gold-bright); display: block; }
+
+    /* DRAWER DERECHO */
+    .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); z-index: 1000; }
+    .drawer-backdrop.open { display: block; }
+    .side-drawer {
+      position: fixed; top: 0; right: -380px; width: 340px; max-width: 90vw; height: 100dvh;
+      background: var(--surface); border-left: 1px solid var(--line-strong); border-radius: 22px 0 0 22px;
+      z-index: 1001; padding: 22px 20px 24px; display: flex; flex-direction: column; gap: 9px;
+      transition: right 0.25s ease, visibility 0.25s ease; overflow-y: auto; overscroll-behavior: contain;
+      visibility: hidden; pointer-events: none;
+    }
+    .side-drawer.open { right: 0; visibility: visible; pointer-events: auto; }
+    .drawer-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .drawer-heading { font-family: var(--display); font-size: 28px; letter-spacing: 0.04em; color: var(--xmas-gold); }
+    .drawer-close { background: transparent; border: 1px solid var(--line); color: var(--snow-white); border-radius: 8px; padding: 5px 10px; font-family: var(--body); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .drawer-link {
+      display: flex; align-items: center; justify-content: space-between; padding: 11px 15px;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 14px; color: var(--snow-white);
+      text-decoration: none; font-family: var(--body); font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .drawer-link:hover { border-color: var(--xmas-gold); background: var(--surface-2); }
+    .drawer-link.mystery-link { font-family: var(--display); font-size: 24px; letter-spacing: 0.14em; color: var(--xmas-gold); }
+    .drawer-link img { width: 22px; height: 22px; object-fit: contain; }
+    .drawer-art-wrap {
+      margin-top: 6px; width: 100%; display: flex; justify-content: center;
+      -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+    }
+    .drawer-art-img { width: 100%; max-width: 280px; height: auto; display: block; object-fit: contain; }
+    .drawer-admin-box {
+      margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--bg);
+      border: 1.5px solid var(--xmas-gold); text-align: center; display: flex; flex-direction: column; gap: 8px;
+    }
+    .drawer-admin-title { font-family: var(--display); font-size: 28px; letter-spacing: 0.06em; color: var(--xmas-gold); }
+    .drawer-admin-sub { font-size: 12px; color: var(--muted); }
+    .drawer-admin-btn {
+      width: 100%; padding: 10px 14px; border-radius: 12px; background: var(--xmas-green); color: var(--snow-white);
+      border: 1px solid var(--xmas-gold); font-family: var(--body); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+    }
+    .drawer-admin-btn:hover { background: #1b8249; }
+
+    /* HERO */
+    .hero {
+      position: relative; z-index: 3; max-width: 1240px; margin: 0 auto; padding: 84px 24px 124px;
+      display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 44px; align-items: end; border-bottom: 1px solid var(--line);
+    }
+    .top-badges { margin-bottom: 18px; }
+    .mini-badge {
+      display: inline-flex; align-items: center; gap: 9px; font-family: var(--body); font-size: 12px;
+      font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 6px 14px;
+      border: 1px solid rgba(52, 211, 122, 0.5); border-radius: 999px; background: var(--surface); color: var(--snow-white);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--xmas-green-bright); box-shadow: 0 0 8px var(--xmas-green-bright); }
+    .dot.sub { background: var(--xmas-gold); box-shadow: 0 0 8px var(--xmas-gold); }
+    .dot.closed { background: var(--xmas-red-glow); box-shadow: 0 0 8px var(--xmas-red-glow); }
+
+    h1 {
+      font-family: var(--display); font-size: clamp(56px, 8.2vw, 108px); font-weight: 400;
+      line-height: 0.92; letter-spacing: 0.03em; text-transform: uppercase; color: var(--snow-white);
+      text-shadow: 0 2px 0 rgba(34, 160, 90, 0.65), 0 0 24px rgba(242, 201, 76, 0.18);
+    }
+    .subtitle { font-family: var(--body); font-size: clamp(16px, 2.2vw, 22px); font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--xmas-gold); margin-top: 16px; }
+
+    .hero-side { display: flex; flex-direction: column; gap: 18px; }
+    .prize-block {
+      border-left: 3px solid var(--xmas-gold); border-radius: 0 14px 14px 0;
+      padding: 12px 0 12px 18px; background: linear-gradient(90deg, rgba(34,160,90,0.16), rgba(242,201,76,0.06), transparent);
+    }
+    .prize-label { font-family: var(--body); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 4px; }
+    .prize-row { display: flex; align-items: center; gap: 12px; }
+    .aurica-icon { width: 38px; height: 38px; object-fit: contain; }
+    .prize-text { font-family: var(--display); font-size: 30px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--xmas-gold); }
+
+    .counters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .counter-card { background: var(--surface); border: 1px solid var(--line); padding: 16px; position: relative; overflow: visible; }
+    .counter-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
+    .counter-role { font-family: var(--body); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; color: var(--snow-white); }
+    .status-group { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .counter-status {
+      font-family: var(--body); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; padding: 3px 8px;
+      border-radius: 999px; background: rgba(34, 160, 90, 0.2); color: var(--xmas-green-bright); border: 1px solid rgba(52, 211, 122, 0.5);
+    }
+    .counter-status.full { background: rgba(225, 29, 72, 0.2); color: #fda4af; border-color: rgba(239, 68, 68, 0.65); }
+    .sub-wrap { display: none; align-items: center; gap: 4px; position: relative; }
+    .sub-wrap.show { display: inline-flex; }
+    .sub-badge { font-family: var(--body); font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 8px; background: var(--surface-2); color: var(--snow-white); border: 1px solid var(--line); }
+    .sub-badge.full { background: var(--xmas-red-glow); color: #fff; border-color: var(--xmas-red-glow); }
+    .help-btn {
+      width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--xmas-gold);
+      background: var(--surface-2); color: var(--xmas-gold-bright); font-family: var(--body); font-size: 11px; font-weight: 700;
+      cursor: pointer; display: inline-grid; place-items: center;
+    }
+    .help-btn.hidden { display: none; }
+
+    .floating-help-popover {
+      display: none; position: fixed; width: 280px; max-width: calc(100vw - 24px);
+      background: #14221b; border: 1.5px solid var(--xmas-gold); border-radius: 14px;
+      color: var(--snow-white); font-family: var(--body); font-size: 12.5px; line-height: 1.5;
+      padding: 12px 14px; z-index: 2147483647; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.92);
+    }
+    .floating-help-popover.visible { display: block; }
+
+    .counter-body { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .counter-body strong { font-family: var(--display); font-size: 38px; letter-spacing: 0.03em; line-height: 1; color: var(--snow-white); }
+    .role-icon { width: 36px; height: 36px; object-fit: contain; }
+    .bar { width: 100%; height: 4px; border-radius: 999px; background: rgba(244,249,246,0.14); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--xmas-green-bright), var(--xmas-gold)); transition: width 0.3s ease; }
+
+    .cta-row { display: flex; gap: 10px; align-items: stretch; }
+    .btn-primary {
+      width: 100%; font-family: var(--body); font-size: 13px; font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; padding: 14px 20px; background: var(--xmas-green); color: var(--snow-white);
+      border: 1.5px solid var(--xmas-gold); border-radius: 14px; cursor: pointer;
+    }
+    .btn-primary:hover:not(:disabled) { background: #1b8249; }
+    .btn-primary:disabled { background: #1d2622; border-color: #2b3832; color: #7a8d83; cursor: not-allowed; }
+    .btn-secondary {
+      font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 14px 18px; background: transparent; color: var(--snow-white);
+      border: 1px solid var(--line-strong); border-radius: 14px; cursor: pointer; flex-shrink: 0;
+    }
+    .btn-secondary:hover { background: var(--surface-2); }
+
+    /* SECCIONES */
+    .section-shell {
+      position: relative; z-index: 3; max-width: 1240px; margin: 0 auto; padding: 128px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-shell.wide-roster { max-width: 1480px; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+    .rules-kicker { font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--xmas-gold); margin-bottom: 6px; }
+    .rules-title { font-family: var(--display); font-size: clamp(40px, 5.2vw, 62px); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; line-height: 0.96; color: var(--snow-white); }
+
+    .rules-category-block { margin-bottom: 92px; }
+    .rules-category-block:last-child { margin-bottom: 0; }
+
+    .rules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .rule-card { position: relative; background: var(--surface); border: 1px solid var(--line); padding: 26px 24px; display: flex; gap: 16px; align-items: flex-start; overflow: visible; }
+    .rule-card.centered-span { grid-column: 1 / -1; }
+    .card-help-wrap { position: absolute; top: 16px; right: 16px; z-index: 12; }
+    .rule-img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; margin-top: 2px; }
+    .rule-content { flex: 1; padding-right: 18px; }
+    .role-mini-label { font-family: var(--body); font-size: 13px; font-weight: 800; letter-spacing: 0.14em; color: var(--xmas-gold); margin-bottom: 10px; }
+    .rule-content ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .rule-content li { font-family: var(--body); font-size: 14px; line-height: 1.58; color: var(--muted); padding-left: 16px; position: relative; }
+    .rule-content li::before { content: "•"; position: absolute; left: 0; color: var(--xmas-green-bright); font-weight: 700; }
+    .rule-content strong { color: var(--snow-white); font-weight: 700; }
+
+    .ver-mapas-wrap { margin-top: 32px; display: flex; justify-content: flex-start; }
+    .btn-ver-mapas {
+      font-family: var(--body); font-size: 13px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      padding: 13px 28px; background: var(--xmas-green); color: var(--snow-white); border: 1.5px solid var(--xmas-gold); border-radius: 14px; cursor: pointer;
+    }
+    .btn-ver-mapas:hover { background: #1b8249; }
+
+    /* CARRUSEL DE MAPAS */
+    .maps-section {
+      position: relative; z-index: 3; padding: 128px 0; border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .maps-header-inner { max-width: 1240px; margin: 0 auto 32px; padding: 0 24px; }
+    .maps-marquee { width: 100%; overflow: hidden; border-top: 1.5px solid var(--xmas-gold); border-bottom: 1.5px solid var(--xmas-gold); background: #23272c; padding: 24px 0; }
+    .maps-track { display: flex; gap: 18px; width: max-content; animation: mapLoopScroll 40s linear infinite; will-change: transform; }
+    @keyframes mapLoopScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .map-slide { flex: 0 0 auto; width: 320px; border: 1px solid var(--line); border-radius: 16px; background: #060807; padding: 10px; }
+    .map-thumb-box { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: #060708; margin-bottom: 10px; }
+    .map-thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .map-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .map-name { font-family: var(--body); font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--snow-white); }
+    .map-sub-bottom { font-family: var(--body); font-size: 11px; color: var(--xmas-gold); text-transform: uppercase; white-space: nowrap; }
+
+    .maps-risa-wrap {
+      margin-top: 18px;
+      padding: 0 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    }
+    .maps-risa-img {
+      width: min(300px, 58vw);
+      height: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85));
+    }
+
+    /* PARTICIPANTES Y CLASIFICACIÓN */
+    .total-counter-pill {
+      font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 9px 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+    }
+    .total-counter-pill strong { color: var(--xmas-green-bright); }
+
+    .schedule-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 14px;
+      margin-bottom: 24px; padding: 16px 22px; background: var(--surface); border: 1.5px solid var(--xmas-gold); border-radius: 16px;
+    }
+    .schedule-banner.visible { display: flex; }
+    .schedule-banner-label { font-family: var(--body); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--xmas-gold); margin-bottom: 4px; }
+    .schedule-banner-value { font-family: var(--display); font-size: 30px; letter-spacing: 0.04em; color: var(--snow-white); line-height: 1.1; }
+
+    .board-closed-box {
+      display: none; text-align: center; padding: 42px 24px 28px;
+      background: var(--surface); border: 1.5px solid var(--xmas-gold); border-radius: 18px;
+    }
+    .board-closed-box.visible { display: block; }
+    .board-closed-title { font-family: var(--display); font-size: 38px; color: var(--xmas-gold); margin-bottom: 8px; }
+    .board-closed-text { font-family: var(--body); font-size: 15px; color: var(--muted); margin-bottom: 22px; }
+    .board-closed-img-wrap { display: flex; justify-content: center; align-items: center; width: 100%; }
+    .board-closed-img { width: 100%; max-width: 440px; height: auto; display: block; object-fit: contain; }
+
+    /* REJILLA DE PARTICIPANTES CON GHOST Y STEVE A LA PAR */
+    .participants-grid {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1fr) 148px;
+      gap: 18px;
+      align-items: center;
+    }
+    .roster-col-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+    .roster-side-art {
+      width: 100%;
+      max-width: 148px;
+      height: auto;
+      display: block;
+      object-fit: contain;
+      -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.85));
+    }
+    .participants-subs-row {
+      grid-column: 2 / 4;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 4px;
+    }
+
+    .leaderboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+    .leaderboard-grid.hidden { display: none; }
+
+    .roster-box, .board-box {
+      width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--line);
+      padding: 20px; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 2;
+    }
+    .roster-box.xmas-gold-card, .board-box.xmas-gold-card { border: 1.5px solid var(--xmas-gold); }
+    .roster-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .roster-title-group { display: flex; align-items: center; gap: 10px; }
+    .roster-icon { width: 30px; height: 30px; object-fit: contain; }
+    .roster-title { font-family: var(--display); font-size: 28px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--snow-white); }
+    .roster-count-badge { font-family: var(--body); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--xmas-gold); background: var(--surface-2); }
+    .roster-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1; align-content: start; }
+    .roster-list.single-col { grid-template-columns: minmax(0, 1fr); }
+    .player-slot {
+      border: 1px solid rgba(244,249,246,0.1); border-radius: 12px; background: var(--bg);
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px;
+    }
+    .player-slot.filled { border-left: 3px solid var(--xmas-green-bright); }
+    .player-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .player-discord { font-family: var(--body); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slot-num { color: var(--xmas-gold); margin-right: 5px; }
+    .player-dbd { font-family: var(--body); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-empty-text { font-family: var(--body); font-size: 12px; color: #677a70; }
+    .platform-tag { font-family: var(--body); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); flex-shrink: 0; }
+
+    /* CLASIFICACIÓN */
+    .board-subformula {
+      font-family: var(--body); font-size: 12px; color: var(--snow-white); font-weight: 700; letter-spacing: 0.03em;
+      padding: 10px 12px; background: var(--bg); border-left: 3px solid var(--xmas-gold); border-radius: 0 10px 10px 0;
+    }
+    .board-table-wrap { overflow-x: auto; flex: 1; }
+    .board-table { width: 100%; border-collapse: collapse; font-family: var(--body); font-size: 13px; }
+    .board-table th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    .board-table th.num, .board-table td.num { text-align: right; }
+    .board-table th.center, .board-table td.center { text-align: center; }
+    .board-table td { padding: 10px 6px; border-bottom: 1px solid rgba(244,249,246,0.07); vertical-align: middle; }
+    .rank-pill { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; font-size: 12px; font-weight: 800; border: 1px solid var(--line); color: var(--muted); }
+    .rank-1 { background: rgba(242, 201, 76, 0.22); color: var(--xmas-gold); border-color: var(--xmas-gold); }
+    .rank-2 { background: rgba(244, 249, 246, 0.16); color: var(--snow-white); border-color: var(--snow-white); }
+    .board-player-name { font-size: 13px; font-weight: 700; }
+    .board-player-sub { font-size: 11px; color: var(--muted); }
+    .pts-total { font-size: 15px; font-weight: 800; color: var(--xmas-green-bright); }
+    .btn-action-row {
+      font-family: var(--body); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 5px 9px; border-radius: 8px; background: transparent; border: 1px solid var(--line); color: var(--snow-white); cursor: pointer;
+    }
+    .btn-action-row:hover { border-color: var(--xmas-gold); background: var(--surface-2); }
+    .board-empty { text-align: center; padding: 24px 10px; color: var(--muted); font-size: 13px; }
+
+    /* DESCALIFICADOS */
+    .disqualified-trigger-wrap { margin-top: 36px; display: flex; justify-content: center; }
+    .disqualified-trigger-wrap.hidden { display: none; }
+    .btn-disqualified-open {
+      font-family: var(--body); font-size: 13px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      padding: 13px 30px; background: var(--surface); color: var(--snow-white); border: 1px solid var(--line-strong); border-radius: 14px; cursor: pointer;
+    }
+    .btn-disqualified-open:hover { border-color: var(--xmas-gold); color: var(--xmas-gold); }
+
+    .disqualified-card { border: 1px solid var(--line); border-left: 3px solid var(--xmas-red-glow); border-radius: 12px; background: var(--bg); padding: 12px; margin-bottom: 10px; }
+    .disqualified-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .disqualified-name { font-size: 14px; font-weight: 700; }
+    .disqualified-role { font-size: 12px; color: var(--xmas-gold); }
+    .disqualified-reason { font-size: 13px; color: var(--muted); }
+    .disqualified-empty { text-align: center; padding: 18px; font-size: 13px; color: var(--muted); }
+
+    /* BOTÓN VOLVER ARRIBA */
+    .btn-back-top {
+      position: fixed; left: 20px; bottom: 20px; z-index: 950;
+      min-width: 66px; padding: 8px 10px 7px;
+      border-radius: 14px; background: var(--surface); border: 1.5px solid var(--xmas-gold);
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer; opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+    .btn-back-top.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .btn-back-top:hover { background: var(--surface-2); }
+    .btn-back-top img { width: 28px; height: 28px; object-fit: contain; display: block; }
+    .btn-back-top-label {
+      font-family: var(--body); font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--xmas-gold-bright); line-height: 1.1; white-space: nowrap;
+    }
+
+    /* MODALES */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84);
+      z-index: 1200; align-items: center; justify-content: center; padding: 16px;
+      overscroll-behavior: contain;
+    }
+    .modal-bg.open { display: flex; }
+    #subPickerModal { z-index: 1350; }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line-strong);
+      border-radius: 20px; padding: 24px; max-height: 92dvh; overflow-y: auto;
+      overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    }
+    .modal h2 { font-family: var(--display); font-size: 36px; letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 12px; color: var(--xmas-gold); }
+    .notice-modal { text-align: center; max-width: 430px; }
+    .notice-title { font-family: var(--display); font-size: 34px; letter-spacing: 0.08em; color: var(--xmas-gold); margin-bottom: 10px; }
+    .notice-sub { font-family: var(--body); font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 10px; }
+    .notice-small { font-family: var(--body); font-size: 12px; color: var(--xmas-green-bright); margin-bottom: 14px; }
+    .notice-check-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+
+    .field-group { margin-bottom: 14px; }
+    .field-label { display: block; font-family: var(--body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="search"], select {
+      width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      color: var(--snow-white); font-family: var(--body); font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--xmas-gold); }
+
+    .date-row-3 { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+    .time-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .confirm-row { display: inline-flex; align-items: center; gap: 8px; margin-top: 7px; cursor: pointer; user-select: none; }
+    .confirm-row input[type="checkbox"] { appearance: none; width: 16px; height: 16px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); position: relative; cursor: pointer; }
+    .confirm-row input[type="checkbox"]:checked { background: var(--xmas-green); border-color: var(--xmas-green-bright); }
+    .confirm-row input[type="checkbox"]:checked::after { content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .confirm-text { font-family: var(--body); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--snow-white); }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .modal-actions button { flex: 1; }
+
+    /* VISTA COMPLETA PANEL ADMIN */
+    .admin-view {
+      display: none;
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      padding: 28px 24px 96px;
+    }
+    .admin-view.active { display: block; }
+    body.in-admin .tournament-stage > header,
+    body.in-admin .tournament-stage > main,
+    body.in-admin .tournament-stage > section,
+    body.in-admin .mystery-view,
+    body.in-admin .btn-back-top {
+      display: none !important;
+    }
+
+    .admin-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .admin-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(16, 56, 36, 0.92), rgba(9, 31, 20, 0.96));
+      border: 1.5px solid var(--xmas-green-bright);
+    }
+    .admin-brand-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .admin-brand { font-family: var(--display); font-size: 42px; color: var(--xmas-gold); letter-spacing: 0.05em; line-height: 1; }
+
+    .admin-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .trainer-nav-btn {
+      position: relative; overflow: hidden;
+      padding: 11px 16px; border-radius: 10px; border: 1px solid rgba(52, 211, 122, 0.35);
+      background: rgba(0, 0, 0, 0.28); color: var(--snow-white);
+      font-family: var(--body); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    }
+    .trainer-nav-btn::before {
+      content: ""; position: absolute; inset: 0; width: 0%;
+      background: linear-gradient(90deg, #1b8249, #22a05a);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .trainer-nav-btn.active { border-color: var(--xmas-gold); }
+    .trainer-nav-btn.active::before { width: 100%; }
+    .trainer-nav-btn span { position: relative; z-index: 1; }
+    .trainer-nav-btn.hidden { display: none; }
+
+    .admin-panel-card {
+      background: linear-gradient(180deg, rgba(16, 56, 36, 0.52) 0%, rgba(9, 23, 18, 0.96) 100%);
+      border: 1.5px solid var(--xmas-green-bright);
+      border-radius: 20px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .trainer-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(52, 211, 122, 0.35); }
+    .trainer-header h2 { margin: 0; color: var(--xmas-gold); font-family: var(--display); font-size: 38px; text-transform: uppercase; }
+    .trainer-tab { display: none; }
+    .trainer-tab.active { display: flex; flex-direction: column; gap: 16px; }
+    .panel-stats { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .trainer-filters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .trainer-filters-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .trainer-player-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.28); border: 1px solid rgba(52, 211, 122, 0.3);
+    }
+    .trainer-player-meta { min-width: 0; }
+    .trainer-player-name { font-size: 14px; font-weight: 700; color: var(--snow-white); }
+    .trainer-player-sub { font-size: 12px; color: var(--muted); }
+
+    /* EQUIPOS EN PANEL ADMIN */
+    .teams-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .teams-round-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+    .teams-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .teams-note { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .teams-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .team-card {
+      background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(242, 201, 76, 0.55);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .team-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(52, 211, 122, 0.25); padding-bottom: 8px; }
+    .team-card-title { font-family: var(--display); font-size: 26px; color: var(--xmas-gold); letter-spacing: 0.04em; }
+    .team-slot-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 10px; background: rgba(14, 23, 19, 0.92); border: 1px solid rgba(244,249,246,0.12);
+    }
+    .team-slot-info { min-width: 0; }
+    .team-slot-role { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--xmas-green-bright); }
+    .team-slot-role.killer { color: #fda4af; }
+    .team-slot-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-slot-sub { font-size: 11px; color: var(--muted); }
+    .team-slot-btns { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .btn-mini {
+      font-family: var(--body); font-size: 10px; font-weight: 700; text-transform: uppercase;
+      padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line-strong);
+      background: rgba(34, 160, 90, 0.2); color: var(--snow-white); cursor: pointer;
+    }
+    .btn-mini:hover { border-color: var(--xmas-gold); }
+    .btn-mini.danger { background: rgba(225, 29, 72, 0.25); border-color: #fb7185; }
+    .btn-mini.gold { background: rgba(242, 201, 76, 0.18); border-color: var(--xmas-gold); color: var(--xmas-gold-bright); }
+    .btn-mini.played { background: rgba(52, 211, 122, 0.35); border-color: var(--xmas-green-bright); }
+
+    .usuario-art-clean {
+      margin-top: 6px; width: 100%; display: flex; justify-content: center; align-items: center;
+      -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+    }
+    .usuario-art-clean img { max-width: 360px; width: 100%; height: auto; object-fit: contain; display: block; }
+
+    .admin-inline-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .panel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .btn-admin {
+      font-family: var(--body); font-size: 11px; font-weight: 700; text-transform: uppercase;
+      padding: 11px 14px; border-radius: 10px; background: rgba(34, 160, 90, 0.22);
+      border: 1px solid var(--xmas-green-bright); color: var(--snow-white); cursor: pointer;
+    }
+    .btn-admin:hover { background: rgba(34, 160, 90, 0.38); }
+    .btn-admin.danger { background: rgba(225, 29, 72, 0.22); border-color: #fb7185; color: #ffe4e6; }
+    .btn-admin.danger:hover { background: rgba(225, 29, 72, 0.38); }
+    .btn-admin.gold { background: rgba(242, 201, 76, 0.16); border-color: var(--xmas-gold); color: var(--xmas-gold-bright); }
+    .btn-admin.gold:hover { background: rgba(242, 201, 76, 0.28); }
+
+    .auth-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+    .auth-error { font-size: 12px; color: #fda4af; margin-top: 8px; min-height: 18px; }
+    .session-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+      background: rgba(0,0,0,0.3); border: 1px solid var(--xmas-gold); font-size: 12px; font-weight: 700; color: var(--xmas-gold-bright); width: fit-content;
+    }
+
+    .match-detail-card { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); padding: 12px; margin-bottom: 12px; }
+    .match-detail-heading { font-family: var(--body); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: var(--xmas-gold); text-transform: uppercase; margin-bottom: 8px; }
+    .detail-map-box { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; }
+    .detail-map-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .detail-map-title { font-family: var(--display); font-size: 26px; text-transform: uppercase; margin-bottom: 6px; color: var(--snow-white); }
+    .detail-rows { display: flex; flex-direction: column; gap: 5px; font-family: var(--body); font-size: 13px; color: var(--muted); }
+    .detail-row-item { display: flex; justify-content: space-between; gap: 8px; }
+    .detail-row-item strong { color: var(--snow-white); text-align: right; }
+    .total-grand-box { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg); font-family: var(--body); font-size: 13px; font-weight: 700; }
+    .total-grand-box strong { color: var(--xmas-gold); font-size: 20px; }
+    .pts-preview-box { font-family: var(--body); font-size: 12px; line-height: 1.6; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); margin-bottom: 12px; }
+    .pts-preview-box strong { color: var(--xmas-green-bright); }
+
+    /* VISTA SEPARADA "???" */
+    .mystery-view {
+      display: none;
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      padding: 40px 24px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 24px;
+    }
+    .mystery-view.active { display: flex; }
+    .mystery-view-img {
+      width: min(460px, 88vw);
+      height: auto;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.85));
+    }
+    .mystery-view-text {
+      font-family: var(--display);
+      font-size: clamp(28px, 4.6vw, 48px);
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      color: var(--xmas-gold);
+      max-width: 780px;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 rgba(34, 160, 90, 0.5), 0 0 22px rgba(242, 201, 76, 0.22);
+    }
+    body.in-mystery .tournament-stage > header,
+    body.in-mystery .tournament-stage > main,
+    body.in-mystery .tournament-stage > section,
+    body.in-mystery .admin-view,
+    body.in-mystery .btn-back-top {
+      display: none !important;
+    }
+
+    @media (max-width: 1120px) {
+      .participants-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .roster-col-art { display: none; }
+      .participants-subs-row { grid-column: 1 / -1; }
+    }
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding-top: 52px; }
+      .participants-grid, .participants-subs-row, .leaderboard-grid, .teams-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .rules-grid { grid-template-columns: 1fr; }
+      .counters { grid-template-columns: 1fr; }
+      .roster-list { grid-template-columns: 1fr; }
+      .panel-grid, .trainer-filters, .trainer-filters-row { grid-template-columns: 1fr; }
+      .admin-inline-row { flex-direction: column; }
+      .date-row-3, .time-row-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="is-loading">
+  <!-- PANTALLA DE CARGA -->
+  <div class="loading-screen" id="loadingScreen" aria-live="polite">
+    <div class="loading-snow"></div>
+    <div class="loading-snow-2"></div>
+    <div class="loading-snow-3"></div>
+    <h2 class="loading-title">Cargando Torneo</h2>
+    <img src="assets/load.gif" alt="Cargando Torneo" class="loading-gif" />
+  </div>
+
+  <!-- ELEMENTOS FIJOS AL VIEWPORT -->
+  <div class="floating-help-popover" id="floatingHelpPopover" role="tooltip"></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="side-drawer" id="sideDrawer" aria-label="Navegación rápida">
+    <div class="drawer-top">
+      <span class="drawer-heading">MENÚ</span>
+      <button type="button" class="drawer-close" id="btnCloseDrawer">CERRAR</button>
+    </div>
+    <a href="#reglas" class="drawer-link"><span>REGLAS</span><img src="assets/skull.png" alt="" /></a>
+    <a href="#mapas-rotacion" class="drawer-link"><span>MAPAS</span><img src="assets/skull.png" alt="" /></a>
+    <a href="#participantes" class="drawer-link"><span>LISTA</span><img src="assets/skull.png" alt="" /></a>
+    <a href="#clasificacion" class="drawer-link"><span>TABLA</span><img src="assets/skull.png" alt="" /></a>
+    <a href="#mystery-zone" class="drawer-link mystery-link" id="drawerMysteryLink"><span>???</span><img src="assets/skull.png" alt="" /></a>
+
+    <div class="drawer-art-wrap">
+      <img src="assets/terrifier.png" alt="Art the Clown" class="drawer-art-img" />
+    </div>
+
+    <div class="drawer-admin-box">
+      <div class="drawer-admin-title">¿ERES ADMIN?</div>
+      <div class="drawer-admin-sub" id="drawerAdminStatus">Inicia sesión</div>
+      <button type="button" class="drawer-admin-btn" id="btnDrawerAuth">INICIAR SESIÓN</button>
+    </div>
+  </aside>
+
+  <button type="button" class="btn-back-top" id="btnBackTop" aria-label="Volver al inicio">
+    <img src="assets/arriba.png" alt="Volver al inicio" />
+    <span class="btn-back-top-label">Volver al inicio</span>
+  </button>
+
+  <div class="tournament-stage" id="tournamentStage">
+    <div class="snow"></div>
+    <div class="snow-layer-2"></div>
+    <div class="snow-layer-3"></div>
+
+    <header>
+      <div class="nav-inner">
+        <div class="nav-actions">
+          <button class="btn-panel" id="btnPanel">PANEL ADMIN</button>
+          <button class="btn-burger" id="btnBurger" aria-label="Abrir menú de navegación">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="hero" id="inicio">
+      <div>
+        <div class="top-badges">
+          <span class="mini-badge" id="topStatusBadge">
+            <span class="dot" id="topStatusDot"></span>
+            <span id="topStatusText">INSCRIPCIONES ABIERTAS</span>
+          </span>
+        </div>
+        <h1>TORNEO DEAD BY DAYLIGHT</h1>
+        <div class="subtitle">NIEBLA DE AÑO NUEVO</div>
+      </div>
+
+      <div class="hero-side">
+        <div class="prize-block">
+          <span class="prize-label">BOLSA DE PREMIO</span>
+          <div class="prize-row">
+            <img src="assets/aurica.png" alt="Célula Áurica" class="aurica-icon" />
+            <span class="prize-text">CÉLULAS ÁURICAS</span>
+          </div>
+        </div>
+
+        <div class="counters">
+          <div class="counter-card cut-round-sm">
+            <div class="counter-head">
+              <span class="counter-role">KILLERS</span>
+              <div class="status-group">
+                <span class="counter-status" id="killerStatus">DISPONIBLE</span>
+                <span class="sub-wrap" id="killerSubWrap">
+                  <span class="sub-badge" id="killerSubBadge">SUPLENTE</span>
+                  <button type="button" class="help-btn" id="killerHelpBtn" data-help="Los cupos de killer se llenaron, puedes aplicar para suplente en caso de que un killer no se presente al torneo" aria-label="Información suplente Killer">?</button>
+                </span>
+              </div>
+            </div>
+            <div class="counter-body">
+              <strong id="killerCount">0 / 4</strong>
+              <img src="assets/killer.png" alt="Killers" class="role-icon" />
+            </div>
+            <div class="bar"><div class="bar-fill" id="killerBar" style="width: 0%;"></div></div>
+          </div>
+
+          <div class="counter-card cut-round-sm">
+            <div class="counter-head">
+              <span class="counter-role">SURVIVORS</span>
+              <div class="status-group">
+                <span class="counter-status" id="survivorStatus">DISPONIBLE</span>
+                <span class="sub-wrap" id="survivorSubWrap">
+                  <span class="sub-badge" id="survivorSubBadge">SUPLENTE</span>
+                  <button type="button" class="help-btn" id="survivorHelpBtn" data-help="Los cupos de survivor se llenaron, puedes aplicar para suplente en caso de que un survivor no se presente al torneo" aria-label="Información suplente Survivor">?</button>
+                </span>
+              </div>
+            </div>
+            <div class="counter-body">
+              <strong id="survivorCount">0 / 16</strong>
+              <img src="assets/survi.png" alt="Survivors" class="role-icon" />
+            </div>
+            <div class="bar"><div class="bar-fill" id="survivorBar" style="width: 0%;"></div></div>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <span class="gold-glow-wrap inline-wrap">
+            <button class="btn-primary" id="btnHeroReg">INSCRIBIRME AHORA</button>
+          </span>
+          <button class="btn-secondary" onclick="document.getElementById('reglas').scrollIntoView({behavior:'smooth'})">
+            REGLAS
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- REGLAS -->
+    <section id="reglas" class="section-shell">
+      <div class="rules-category-block">
+        <div class="rules-kicker">PERKS IN-GAME</div>
+        <h2 class="rules-title">REGLAS DEL TORNEO</h2>
+        <div class="rules-grid">
+          <article class="rule-card cut-round">
+            <img src="assets/perk-killer.png" alt="Perks Killer" class="rule-img" />
+            <div class="rule-content">
+              <div class="role-mini-label">KILLER</div>
+              <ul>
+                <li>Uso libre de perks con las siguientes restricciones:</li>
+                <li><strong>Tier S:</strong> Máx. 1 perk de regresión, sin add-ons iridiscentes y add-ons moderados (sin <em>insta-down</em> ni combos pesados de gen-control).</li>
+                <li><strong>Tier A:</strong> Máx. 2 perks de regresión y sin add-ons iridiscentes.</li>
+                <li><strong>Tier B, C y D:</strong> Hasta 2–3 perks de regresión y sin add-ons iridiscentes.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round">
+            <img src="assets/perk-survi.png" alt="Perks Survivor" class="rule-img" />
+            <div class="rule-content">
+              <div class="role-mini-label">SURVIVOR</div>
+              <ul>
+                <li>Uso libre de perks con las siguientes restricciones:</li>
+                <li>Máx. <strong>1 perk de agotamiento</strong> distinta por jugador (sin repetir).</li>
+                <li>Máx. <strong>1 perk de reparación acelerada / gen rush</strong> por jugador (sin repetir).</li>
+                <li>Máx. <strong>1 perk anti-tunnel / segunda oportunidad</strong> por jugador (sin repetir).</li>
+                <li><strong>Objetos estándar:</strong> máx. 2 cajas de herramientas por equipo y sin add-ons iridiscentes.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round centered-span">
+            <img src="assets/torneo.png" alt="Prohibiciones" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Queda prohibido:</strong> Wallhacks, ESP, trainers y cheat software</li>
+                <li><strong>Queda prohibido:</strong> Abuso de exploits, bugs y macros</li>
+                <li><strong>Queda prohibido:</strong> Stream-sniping, sabotear a tu equipo o rendirse en media partida</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="rules-category-block">
+        <div class="rules-kicker">NORMAS EN PARTIDA</div>
+        <h2 class="rules-title">CONDUCTA Y CONDICION DEL TORNEO</h2>
+        <div class="rules-grid">
+          <article class="rule-card cut-round">
+            <img src="assets/condiciones.png" alt="Conducta de partida" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Toxicidad:</strong> Prohibido insultar, retrasar la partida a propósito o hacer acciones tóxicas.</li>
+                <li><strong>Campeo:</strong> Sin campeo excesivo intencional desde los primeros ganchos; se permite presión normal cerca si hay actividad alrededor.</li>
+                <li><strong>Tunneling:</strong> Moderado; evita perseguir/eliminar a la misma persona de inmediato sin presión de partida ni motivos tácticos claros.</li>
+                <li><strong>Slug:</strong> Permitido de forma breve y táctica (linternas, <em>saves</em> o cierre de partida); prohibido dejar caer a todos para desangrarse.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round">
+            <img src="assets/condiciones.png" alt="Condiciones de partida" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Mapas:</strong> Para garantizar una selección justa, el mapa se elegirá de forma aleatoria mediante una ruleta antes de comenzar la partida.</li>
+                <li><strong>Ofrendas:</strong> Quedan prohibidas todas las ofrendas (mapas, trampilla, sótano, ganchos y neblina).</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round centered-span">
+            <img src="assets/condiciones.png" alt="Selección de asesino" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li>Para asegurar que ninguno de los dos bandos tenga una ventaja injusta, el killer deberá elegir su personaje primero y posteriormente se sorteará el mapa mediante una ruleta.</li>
+                <li>Una vez seleccionado el mapa, queda estrictamente prohibido cambiar de asesino.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <div class="ver-mapas-wrap">
+          <span class="gold-glow-wrap shrink-wrap">
+            <button type="button" class="btn-ver-mapas" onclick="document.getElementById('mapas-rotacion').scrollIntoView({behavior:'smooth'})">
+              VER MAPAS
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <div class="rules-category-block">
+        <div class="rules-kicker">RECOMPENSAS Y COMPATIBILIDAD</div>
+        <h2 class="rules-title">ENTREGA DE PREMIOS Y PLATAFORMAS</h2>
+        <div class="rules-grid">
+          <article class="rule-card cut-round">
+            <img src="assets/condiciones.png" alt="Formato del premio" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Formato del premio:</strong> Dado que Dead by Daylight no permite transferir Células Áuricas directamente entre jugadores, el premio se entregará en forma de tarjeta de regalo digital o transferencia via PayPal por el monto equivalente en dólares estadounidenses (USD) para la plataforma del ganador (Steam, PlayStation Network o Xbox).</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round">
+            <img src="assets/condiciones.png" alt="Plataformas participantes" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Plataformas participantes:</strong> El torneo está abierto a jugadores de toda Latinoamérica que participen desde PC (Steam), PlayStation (PS5) o Xbox (One/Series X|S). No se admite Nintendo Switch.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="rules-category-block">
+        <div class="rules-kicker">PUNTUACIÓN Y PREMIOS</div>
+        <h2 class="rules-title">CLASIFICACION</h2>
+        <div class="rules-grid">
+          <article class="rule-card cut-round">
+            <img src="assets/torneo.png" alt="Premio y clasificación" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Premio (3 packs de 1080 células áuricas, 3 ganadores):</strong> Se define el resultado de los ganadores por tabla de puntuación final: (Survivors: Se suman escapes y puntuación final de partida) (Killers: Se suman eliminaciones y puntuación final de partida)</li>
+                <li><strong>Clasificación:</strong> El torneo esta organizado por 2 partidas y una tabla de puntos separada, los killers tienen su propia tabla y los survivors tienen su propia tabla.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round">
+            <img src="assets/torneo.png" alt="Tolerancia y desconexiones" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Tiempo de tolerancia:</strong> 5 minutos de espera para entrar a la sala; si un participante se ausenta, se descalificará y un suplente entrará en su lugar.</li>
+                <li><strong>Desconexiones:</strong> Si un participante pierde la conexión en el primer o segundo minuto se reinicia la partida, después de ese tiempo se respeta lo avanzado.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="rule-card cut-round centered-span">
+            <div class="card-help-wrap" id="scoreHelpWrap">
+              <button type="button" class="help-btn" id="scoreHelpBtn" data-help="Redondeo de puntos de partida: si termina en 500 o menos (ej. 17,500) = 17pts; si pasa de 500, como 600 o más (ej. 17,600) = 18pts." aria-label="Explicación redondeo de puntuación">?</button>
+            </div>
+            <img src="assets/torneo.png" alt="Fórmula de puntuación" class="rule-img" />
+            <div class="rule-content">
+              <ul>
+                <li><strong>Puntuación de survivors:</strong> 5pts por Escape Individual + Puntuación final de partida redondeado</li>
+                <li><strong>Puntuación de killers:</strong> 3pts por Eliminación + Puntuación final de partida redondeado</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAPAS -->
+    <section id="mapas-rotacion" class="maps-section">
+      <div class="maps-header-inner">
+        <div class="rules-kicker">ROTACIÓN OFICIAL</div>
+        <h2 class="rules-title">8 MAPAS EN ROTACION</h2>
+      </div>
+      <div class="gold-glow-wrap">
+        <div class="maps-marquee">
+          <div class="maps-track">
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/Guarderia-Badham-I.jpg" alt="Guardería Badham I" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Guardería Badham I</span><span class="map-sub-bottom">01 / Springwood</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/Torre-de-Carbon.jpg" alt="Torre de Carbón" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Torre de Carbón</span><span class="map-sub-bottom">02 / MacMillan</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/CapilladelPadreCampbell.jpg" alt="Capilla del Padre Campbell" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Capilla del Padre Campbell</span><span class="map-sub-bottom">03 / Crotus Prenn</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/CabañadeSangre.jpg" alt="Cabaña de Sangre" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Cabaña de Sangre</span><span class="map-sub-bottom">04 / AutoHaven</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/RacconCity.jpg" alt="Raccoon City" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Raccoon City</span><span class="map-sub-bottom">05 / Ala Este</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/CantinadelPerroMuerto.jpg" alt="Cantina del Perro Muerto" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Cantina del Perro Muerto</span><span class="map-sub-bottom">06 / Glenvale</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/MonteOrmond.jpg" alt="Monte Ormond" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Monte Ormond</span><span class="map-sub-bottom">07 / Ormond</span></div></article>
+            <article class="map-slide"><div class="map-thumb-box"><img src="assets/AviariodeCuervos.jpg" alt="Aviario de Cuervos" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Aviario de Cuervos</span><span class="map-sub-bottom">08 / Cementerio</span></div></article>
+
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/Guarderia-Badham-I.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Guardería Badham I</span><span class="map-sub-bottom">01 / Springwood</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/Torre-de-Carbon.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Torre de Carbón</span><span class="map-sub-bottom">02 / MacMillan</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/CapilladelPadreCampbell.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Capilla del Padre Campbell</span><span class="map-sub-bottom">03 / Crotus Prenn</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/CabañadeSangre.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Cabaña de Sangre</span><span class="map-sub-bottom">04 / AutoHaven</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/RacconCity.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Raccoon City</span><span class="map-sub-bottom">05 / Ala Este</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/CantinadelPerroMuerto.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Cantina del Perro Muerto</span><span class="map-sub-bottom">06 / Glenvale</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/MonteOrmond.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Monte Ormond</span><span class="map-sub-bottom">07 / Ormond</span></div></article>
+            <article class="map-slide" aria-hidden="true"><div class="map-thumb-box"><img src="assets/AviariodeCuervos.jpg" alt="" loading="lazy" decoding="async" /></div><div class="map-meta"><span class="map-name">Aviario de Cuervos</span><span class="map-sub-bottom">08 / Cementerio</span></div></article>
+          </div>
+        </div>
+      </div>
+      <div class="maps-risa-wrap">
+        <img src="assets/risa.png" alt="Risa" class="maps-risa-img" loading="lazy" decoding="async" />
+      </div>
+    </section>
+
+    <!-- PARTICIPANTES -->
+    <section id="participantes" class="section-shell wide-roster">
+      <div class="section-head">
+        <div>
+          <div class="rules-kicker">EN TIEMPO REAL</div>
+          <h2 class="rules-title">LISTA DE PARTICIPANTES</h2>
+        </div>
+        <div class="total-counter-pill" id="totalInscritosPill">TOTAL INSCRITOS: <strong>0 / 20</strong></div>
+      </div>
+
+      <div class="participants-grid">
+        <div class="roster-col-art">
+          <img src="assets/ghost.png" alt="Ghostface" class="roster-side-art" loading="lazy" decoding="async" />
+        </div>
+
+        <div class="gold-glow-wrap">
+          <article class="roster-box cut-round xmas-gold-card">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/killer.png" alt="Killers" class="roster-icon" /><h3 class="roster-title">KILLERS</h3></div>
+              <span class="roster-count-badge" id="rosterKillerBadge">0 / 4</span>
+            </div>
+            <div class="roster-list single-col" id="rosterKillerList"></div>
+          </article>
+        </div>
+
+        <div class="gold-glow-wrap">
+          <article class="roster-box cut-round xmas-gold-card">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/survi.png" alt="Survivors" class="roster-icon" /><h3 class="roster-title">SURVIVORS</h3></div>
+              <span class="roster-count-badge" id="rosterSurvivorBadge">0 / 16</span>
+            </div>
+            <div class="roster-list" id="rosterSurvivorList"></div>
+          </article>
+        </div>
+
+        <div class="roster-col-art">
+          <img src="assets/steve.png" alt="Steve Harrington" class="roster-side-art" loading="lazy" decoding="async" />
+        </div>
+
+        <div class="participants-subs-row">
+          <article class="roster-box cut-round">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/condiciones.png" alt="Suplentes Killer" class="roster-icon" /><h3 class="roster-title">SUPLENTES KILLER</h3></div>
+              <span class="roster-count-badge" id="rosterSubKillerBadge">0 / 8</span>
+            </div>
+            <div class="roster-list" id="rosterSubKillerList"></div>
+          </article>
+
+          <article class="roster-box cut-round">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/condiciones.png" alt="Suplentes Survivor" class="roster-icon" /><h3 class="roster-title">SUPLENTES SURVIVOR</h3></div>
+              <span class="roster-count-badge" id="rosterSubSurvivorBadge">0 / 16</span>
+            </div>
+            <div class="roster-list" id="rosterSubSurvivorList"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASIFICACIÓN -->
+    <section id="clasificacion" class="section-shell" style="border-bottom:none;">
+      <div class="section-head">
+        <div>
+          <div class="rules-kicker">PUNTUACIÓN EN VIVO</div>
+          <h2 class="rules-title">TABLA DE CLASIFICACIÓN</h2>
+        </div>
+      </div>
+
+      <div class="schedule-banner" id="scheduleBanner">
+        <div>
+          <div class="schedule-banner-label">HORARIO OFICIAL</div>
+          <div class="schedule-banner-value" id="scheduleBannerValue">Fecha y hora de torneo por definir</div>
+        </div>
+      </div>
+
+      <div class="board-closed-box" id="boardClosedBox">
+        <div class="board-closed-title">TABLA DE CLASIFICACIÓN CERRADA</div>
+        <p class="board-closed-text">El administrador Dwight ha cerrado temporalmente la visualización de la tabla de clasificación.</p>
+        <div class="board-closed-img-wrap">
+          <img src="assets/run-dwight.png" alt="Dwight corriendo" class="board-closed-img" loading="lazy" decoding="async" />
+        </div>
+      </div>
+
+      <div class="leaderboard-grid" id="leaderboardGrid">
+        <div class="gold-glow-wrap">
+          <article class="board-box cut-round xmas-gold-card">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/killer.png" alt="Clasificación Killers" class="roster-icon" /><h3 class="roster-title">RANKING KILLERS</h3></div>
+            </div>
+            <div class="board-subformula">3PTS por cada ELIMINACION + PUNTUACION FINAL POR PARTIDA</div>
+            <div class="board-table-wrap">
+              <table class="board-table">
+                <thead>
+                  <tr>
+                    <th class="center">#</th>
+                    <th>Jugador</th>
+                    <th class="num">Elims</th>
+                    <th class="num">Pts Partidas</th>
+                    <th class="num">Total</th>
+                    <th class="center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="killerBoardBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="gold-glow-wrap">
+          <article class="board-box cut-round xmas-gold-card">
+            <div class="roster-head">
+              <div class="roster-title-group"><img src="assets/survi.png" alt="Clasificación Survivors" class="roster-icon" /><h3 class="roster-title">RANKING SURVIVORS</h3></div>
+            </div>
+            <div class="board-subformula">5PTS por ESCAPE + PUNTUACION FINAL POR PARTIDA</div>
+            <div class="board-table-wrap">
+              <table class="board-table">
+                <thead>
+                  <tr>
+                    <th class="center">#</th>
+                    <th>Jugador</th>
+                    <th class="num">Escapes</th>
+                    <th class="num">Pts Partidas</th>
+                    <th class="num">Total</th>
+                    <th class="center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="survivorBoardBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="disqualified-trigger-wrap" id="disqualifiedTriggerWrap">
+        <button type="button" class="btn-disqualified-open" id="btnOpenDisqualified">
+          DESCALIFICADOS (<span id="disqualifiedBtnCount">0</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA COMPLETA PANEL ADMIN -->
+    <div class="admin-view" id="adminView">
+      <div class="admin-shell">
+        <div class="admin-topbar">
+          <div class="admin-brand-group">
+            <span class="admin-brand">ENTITY X</span>
+            <div class="session-pill" id="sessionPill">Sesión activa: Admin</div>
+          </div>
+          <div class="admin-inline-row">
+            <button type="button" class="btn-admin danger" id="btnLogoutPanel">CERRAR SESIÓN</button>
+            <button type="button" class="btn-secondary" id="btnExitAdminView">VOLVER AL TORNEO</button>
+          </div>
+        </div>
+
+        <nav class="admin-tabs-bar" aria-label="Secciones del Panel Admin">
+          <button type="button" class="trainer-nav-btn active" data-tab="tab-usuario"><span>Usuario</span></button>
+          <button type="button" class="trainer-nav-btn" id="navTabTesteos" data-tab="tab-testeos"><span>Testeos</span></button>
+          <button type="button" class="trainer-nav-btn" data-tab="tab-jugadores"><span>Jugadores</span></button>
+          <button type="button" class="trainer-nav-btn" data-tab="tab-equipos"><span>Equipos</span></button>
+          <button type="button" class="trainer-nav-btn" data-tab="tab-estado"><span>Estado de tabla</span></button>
+        </nav>
+
+        <div class="admin-panel-card">
+          <div class="trainer-header">
+            <h2 id="trainerTabTitle">USUARIO</h2>
+          </div>
+
+          <div class="trainer-tab active" id="tab-usuario">
+            <div class="panel-stats">Panel administrativo conectado en tiempo real con Supabase (lista de participantes, tablas de clasificación, suplentes y descalificados).</div>
+            <div class="usuario-art-clean">
+              <img src="assets/usuarios.png" alt="Usuarios" />
+            </div>
+          </div>
+
+          <div class="trainer-tab" id="tab-testeos">
+            <div class="panel-stats">Herramientas de prueba rápidas (exclusivas para Admin).</div>
+            <div class="panel-grid">
+              <button type="button" class="btn-admin" id="btnFillKillers">Llenar Killers (4)</button>
+              <button type="button" class="btn-admin" id="btnFillSurvivors">Llenar Survivors (16)</button>
+              <button type="button" class="btn-admin" id="btnFillSubKillers">Llenar Sup. Killer (8)</button>
+              <button type="button" class="btn-admin" id="btnFillSubSurvivors">Llenar Sup. Survi (16)</button>
+              <button type="button" class="btn-admin gold" id="btnFillAll">Llenar todos (20)</button>
+              <button type="button" class="btn-admin danger" id="btnClearAll">Borrar todos</button>
+            </div>
+          </div>
+
+          <div class="trainer-tab" id="tab-jugadores">
+            <div class="trainer-filters">
+              <input id="filterSearch" type="search" placeholder="Buscar por nombre o ID DBD..." />
+              <input id="filterCountry" type="text" placeholder="Filtrar por país..." />
+            </div>
+            <div class="trainer-filters-row">
+              <select id="filterRole">
+                <option value="ALL">Todos los bandos</option>
+                <option value="Killer">Killers</option>
+                <option value="Survivor">Survivors</option>
+                <option value="Suplente Killer">Suplentes Killer</option>
+                <option value="Suplente Survivor">Suplentes Survivor</option>
+              </select>
+              <select id="filterPlatform">
+                <option value="ALL">Todas las plataformas</option>
+                <option value="PC">PC</option>
+                <option value="PlayStation">PlayStation</option>
+                <option value="Xbox">Xbox</option>
+              </select>
+            </div>
+            <div id="trainerPlayersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="trainer-tab" id="tab-equipos">
+            <div class="teams-toolbar">
+              <div class="teams-round-switch">
+                <button type="button" class="btn-admin gold" id="btnRound1">Partida 1</button>
+                <button type="button" class="btn-admin" id="btnRound2">Partida 2 (Reestablece)</button>
+              </div>
+              <div class="teams-actions">
+                <button type="button" class="btn-admin" id="btnShuffleTeams">Barajar aleatoriamente</button>
+                <button type="button" class="btn-admin danger" id="btnResetPlayedM2">Limpiar jugados M2</button>
+              </div>
+            </div>
+            <div class="teams-note" id="teamsStatusNote">
+              Partida 1: 4 equipos sin repetir jugadores. Al pasar a Partida 2 se restablece la rotación.
+            </div>
+            <div class="teams-grid" id="teamsGrid"></div>
+          </div>
+
+          <div class="trainer-tab" id="tab-estado">
+            <div class="panel-grid">
+              <button type="button" class="btn-admin gold" id="btnToggleBoard">Cerrar tabla de clasificación</button>
+              <button type="button" class="btn-admin" id="btnToggleSchedule">Mostrar recuadro fecha/hora</button>
+            </div>
+            <div class="field-group" style="margin-bottom:4px;">
+              <label class="field-label">Fecha definida (Día / Mes / Año)</label>
+              <div class="date-row-3">
+                <input id="schedDay" type="number" min="1" max="31" placeholder="Día (ej. 31)" />
+                <input id="schedMonth" type="number" min="1" max="12" placeholder="Mes (ej. 12)" />
+                <input id="schedYear" type="number" min="2026" max="2099" placeholder="Año (ej. 2026)" />
+              </div>
+            </div>
+            <div class="field-group" style="margin-bottom:4px;">
+              <label class="field-label">Hora exacta (Hora / Minuto / AM-PM)</label>
+              <div class="time-row-3">
+                <input id="schedHour" type="number" min="1" max="12" placeholder="Hora (1-12)" />
+                <input id="schedMinute" type="number" min="0" max="59" placeholder="Min (00-59)" />
+                <select id="schedPeriod">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+            <div class="admin-inline-row">
+              <button type="button" class="btn-admin" id="btnSaveSchedule">Guardar fecha y hora</button>
+              <button type="button" class="btn-admin gold" id="btnResetSchedule">Dejar "por definir"</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA SEPARADA "???" -->
+    <div class="mystery-view" id="mysteryView">
+      <img src="assets/mistery.png" alt="Próximos torneos" class="mystery-view-img" loading="lazy" decoding="async" />
+      <p class="mystery-view-text">Trabajando en próximos torneos con más recompensas y ganadores</p>
+      <button type="button" class="btn-secondary" id="btnExitMystery">VOLVER AL TORNEO</button>
+    </div>
+  </div>
+
+  <!-- MODALES -->
+  <div class="modal-bg" id="noticeModal">
+    <div class="modal notice-modal">
+      <div class="notice-title">IMPORTANTE</div>
+      <p class="notice-sub">Solo tienes un intento de inscripción. Revisa bien tus datos; si te equivocas, avisa al staff antes de que empiece el torneo. Una vez iniciado, no hay cambios.</p>
+      <p class="notice-small">Tu espacio de inscripción se guarda en tiempo real</p>
+      <div class="notice-check-wrap">
+        <label class="confirm-row" for="acceptCondition">
+          <input type="checkbox" id="acceptCondition" />
+          <span class="confirm-text">Acepto esta condición</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnCloseNotice">CANCELAR</button>
+        <button type="button" class="btn-primary" id="btnContinueNotice" disabled>CONTINUAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="regModal">
+    <div class="modal">
+      <h2>INSCRIPCIÓN AL TORNEO</h2>
+      <form id="regForm">
+        <div class="field-group">
+          <label class="field-label" for="discord">Usuario de Discord</label>
+          <input id="discord" type="text" placeholder="ej. tu_usuario" required />
+          <label class="confirm-row" for="confirmDiscord"><input type="checkbox" id="confirmDiscord" required /><span class="confirm-text">CONFIRMO</span></label>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="dbdId">ID / Nombre exacto en DBD</label>
+          <input id="dbdId" type="text" placeholder="ej. Jugador#1234" required />
+          <label class="confirm-row" for="confirmDbdId"><input type="checkbox" id="confirmDbdId" required /><span class="confirm-text">CONFIRMO</span></label>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="plataforma">Plataforma</label>
+          <select id="plataforma" required>
+            <option value="" disabled selected>Selecciona</option>
+            <option value="PC">PC</option>
+            <option value="PlayStation">PlayStation</option>
+            <option value="Xbox">Xbox</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="pais">País</label>
+          <select id="pais" required>
+            <option value="" disabled selected>Selecciona tu país</option>
+            <option value="México">México</option>
+            <option value="Perú">Perú</option>
+            <option value="Estados Unidos">Estados Unidos</option>
+            <option value="Argentina">Argentina</option>
+            <option value="Colombia">Colombia</option>
+            <option value="Bolivia">Bolivia</option>
+            <option value="Chile">Chile</option>
+            <option value="Venezuela">Venezuela</option>
+            <option value="Ecuador">Ecuador</option>
+            <option value="Costa Rica">Costa Rica</option>
+            <option value="Puerto Rico">Puerto Rico</option>
+            <option value="Guatemala">Guatemala</option>
+            <option value="Republica Dominicana">Republica Dominicana</option>
+            <option value="Uruguay">Uruguay</option>
+            <option value="Cuba">Cuba</option>
+            <option value="Honduras">Honduras</option>
+            <option value="Paraguay">Paraguay</option>
+            <option value="Panama">Panama</option>
+            <option value="Nicaragua">Nicaragua</option>
+            <option value="Brasil">Brasil</option>
+          </select>
+          <label class="confirm-row" for="confirmPais"><input type="checkbox" id="confirmPais" required /><span class="confirm-text">CONFIRMO</span></label>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rol">Rol</label>
+          <select id="rol" required>
+            <option value="" disabled selected>Selecciona</option>
+            <option value="Killer" id="optKiller">KILLER</option>
+            <option value="Survivor" id="optSurvivor">SURVIVOR</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCloseModal">CANCELAR</button>
+          <button type="submit" class="btn-primary">ENVIAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOGIN STAFF / ADMIN (SUPABASE AUTH) -->
+  <div class="modal-bg" id="authModal">
+    <div class="modal">
+      <h2>INICIAR SESIÓN</h2>
+      <p class="auth-note">Ingresa tu usuario de staff/admin y contraseña.</p>
+      <form id="authForm">
+        <div class="field-group">
+          <label class="field-label" for="authUser">Usuario</label>
+          <input id="authUser" type="text" placeholder="ej. tu_usuario" autocomplete="username" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="authPass">Contraseña</label>
+          <input id="authPass" type="password" placeholder="Contraseña" autocomplete="current-password" required />
+        </div>
+        <label class="confirm-row" for="authCheck">
+          <input type="checkbox" id="authCheck" required />
+          <span class="confirm-text">CONFIRMO QUE SOY STAFF / ADMIN AUTORIZADO</span>
+        </label>
+        <div class="auth-error" id="authError"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCloseAuth">CANCELAR</button>
+          <button type="submit" class="btn-primary" id="btnAuthSubmit">ENTRAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL BUSCADOR DE SUPLENTE -->
+  <div class="modal-bg" id="subPickerModal">
+    <div class="modal" style="max-width:620px;">
+      <h2>BUSCAR SUPLENTE</h2>
+      <div class="panel-stats" id="subPickerTargetLabel">Seleccionar suplente para equipo</div>
+      <div class="trainer-filters" style="margin-bottom:8px;">
+        <input id="subFilterName" type="search" placeholder="Buscar por nombre o ID DBD..." />
+        <input id="subFilterCountry" type="text" placeholder="Filtrar por país..." />
+      </div>
+      <div class="trainer-filters-row" style="margin-bottom:12px;">
+        <select id="subFilterRole">
+          <option value="ALL">Todos los bandos suplentes</option>
+          <option value="Suplente Killer">Suplente Killer</option>
+          <option value="Suplente Survivor">Suplente Survivor</option>
+        </select>
+        <select id="subFilterPlatform">
+          <option value="ALL">Todas las plataformas</option>
+          <option value="PC">PC</option>
+          <option value="PlayStation">PlayStation</option>
+          <option value="Xbox">Xbox</option>
+        </select>
+      </div>
+      <div id="subPickerList" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnCloseSubPicker">CANCELAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MOTIVO DESCALIFICACIÓN -->
+  <div class="modal-bg" id="removeReasonModal">
+    <div class="modal" style="max-width:420px;">
+      <h2>QUITAR / DESCALIFICAR</h2>
+      <div class="panel-stats" id="removeTargetLabel">Jugador</div>
+      <form id="removeReasonForm">
+        <div class="field-group">
+          <label class="field-label" for="removeModalReason">Razón de remoción o descalificación</label>
+          <input id="removeModalReason" type="text" placeholder="Escribe el motivo..." required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCancelRemove">CANCELAR</button>
+          <button type="submit" class="btn-admin danger">CONFIRMAR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="scoreModal">
+    <div class="modal">
+      <h2 id="scoreModalTitle">MODIFICAR PUNTOS</h2>
+      <div class="panel-stats" id="scoreModalPlayer">Participante</div>
+      <form id="scoreForm">
+        <div class="match-detail-card">
+          <div class="match-detail-heading">Partida 1</div>
+          <div class="field-group" id="killer1Group">
+            <label class="field-label" for="killer1Select">Killer jugado — Partida 1</label>
+            <select id="killer1Select"></select>
+          </div>
+          <div class="field-group"><label class="field-label" for="map1Select">Mapa Partida 1</label><select id="map1Select"></select></div>
+          <div class="field-group"><label class="field-label" id="count1Label" for="count1Input">Eliminaciones / Escapes Partida 1</label><input id="count1Input" type="number" min="0" step="1" value="0" required /></div>
+          <div class="field-group" style="margin-bottom:0;"><label class="field-label" for="score1Input">Puntuación final Partida 1 (ej. 17500 o 17600)</label><input id="score1Input" type="number" min="0" step="1" value="0" required /></div>
+        </div>
+        <div class="match-detail-card">
+          <div class="match-detail-heading">Partida 2</div>
+          <div class="field-group" id="killer2Group">
+            <label class="field-label" for="killer2Select">Killer jugado — Partida 2</label>
+            <select id="killer2Select"></select>
+          </div>
+          <div class="field-group"><label class="field-label" for="map2Select">Mapa Partida 2</label><select id="map2Select"></select></div>
+          <div class="field-group"><label class="field-label" id="count2Label" for="count2Input">Eliminaciones / Escapes Partida 2</label><input id="count2Input" type="number" min="0" step="1" value="0" required /></div>
+          <div class="field-group" style="margin-bottom:0;"><label class="field-label" for="score2Input">Puntuación final Partida 2 (ej. 17500 o 17600)</label><input id="score2Input" type="number" min="0" step="1" value="0" required /></div>
+        </div>
+        <div class="pts-preview-box" id="scorePreviewBox">Partida 1: <strong>0 pts</strong> • Partida 2: <strong>0 pts</strong><br />Puntuación total: <strong>0 pts</strong></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnCloseScoreModal">CANCELAR</button>
+          <button type="submit" class="btn-primary">GUARDAR PUNTOS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="detailModal">
+    <div class="modal">
+      <h2 id="detailTitle">DETALLES</h2>
+      <div class="panel-stats" id="detailPlayerMeta">Jugador</div>
+      <div id="detailMatchesContainer"></div>
+      <div class="total-grand-box" id="detailGrandTotalBox"><span>PUNTUACIÓN TOTAL:</span><strong>0 PTS</strong></div>
+      <div class="modal-actions"><button type="button" class="btn-secondary" id="btnCloseDetail">CERRAR</button></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="disqualifiedModal">
+    <div class="modal">
+      <h2>DESCALIFICADOS</h2>
+      <div id="disqualifiedModalList"></div>
+      <div class="modal-actions"><button type="button" class="btn-secondary" id="btnCloseDisqualified">CERRAR</button></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jheevuxgyorwpzuusdrp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_sFSCR-piaPy5gqXTWfkXzw_J4gc7B4Y";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STAFF_EMAIL_DOMAIN = "entity.local";
+
+    const MAX_KILLERS = 4;
+    const MAX_SURVIVORS = 16;
+    const MAX_SUB_KILLERS = 8;
+    const MAX_SUB_SURVIVORS = 16;
+
+    const UNCONFIRMED_MAP = { name: "Sin confirmar", img: "assets/sin-confirmar.jpg" };
+
+    const MAPS_CATALOG = [
+      { name: "Guardería Badham I", img: "assets/Guarderia-Badham-I.jpg" },
+      { name: "Torre de Carbón", img: "assets/Torre-de-Carbon.jpg" },
+      { name: "Capilla del Padre Campbell", img: "assets/CapilladelPadreCampbell.jpg" },
+      { name: "Cabaña de Sangre", img: "assets/CabañadeSangre.jpg" },
+      { name: "Raccoon City", img: "assets/RacconCity.jpg" },
+      { name: "Cantina del Perro Muerto", img: "assets/CantinadelPerroMuerto.jpg" },
+      { name: "Monte Ormond", img: "assets/MonteOrmond.jpg" },
+      { name: "Aviario de Cuervos", img: "assets/AviariodeCuervos.jpg" }
+    ];
+
+    const KILLERS_CATALOG = [
+      "Sin confirmar", "The Trapper", "The Wraith", "The Hillbilly", "The Nurse", "The Shape",
+      "The Hag", "The Doctor", "The Huntress", "The Cannibal", "The Nightmare", "The Pig",
+      "The Clown", "The Spirit", "The Legion", "The Plague", "The Ghost Face", "The Demogorgon",
+      "The Oni", "The Deathslinger", "The Executioner", "The Blight", "The Twins", "The Trickster",
+      "The Nemesis", "The Cenobite", "The Artist", "The Onryō", "The Dredge", "The Mastermind",
+      "The Knight", "The Skull Merchant", "The Singularity", "The Xenomorph", "The Good Guy",
+      "The Unknown", "The Lich", "The Dark Lord", "The Houndmaster", "The Ghoul",
+      "The Animatronic", "The Krasue", "The First", "Art the Clown"
+    ];
+
+    function crearPartidaVacia() {
+      return { map: UNCONFIRMED_MAP.name, confirmedMap: false, killer: "Sin confirmar", count: 0, rawScore: 0, roundedScore: 0 };
+    }
+
+    function normalizarRegistro(r) {
+      const normMatch = (m) => m ? {
+        map: m.confirmedMap ? (m.map || UNCONFIRMED_MAP.name) : UNCONFIRMED_MAP.name,
+        confirmedMap: Boolean(m.confirmedMap),
+        killer: m.killer || "Sin confirmar",
+        count: Math.max(0, Number(m.count) || 0),
+        rawScore: Math.max(0, Number(m.rawScore) || 0),
+        roundedScore: Math.max(0, Number(m.roundedScore) || 0)
+      } : crearPartidaVacia();
+
+      return {
+        uid: r.uid || `${r.discord || "p"}_${r.dbdId || Math.random().toString(36).slice(2, 8)}`,
+        discord: r.discord || "",
+        dbdId: r.dbd_id || r.dbdId || "",
+        plataforma: r.plataforma || "PC",
+        pais: r.pais || "",
+        rol: r.rol || "Survivor",
+        match1: normMatch(r.match1),
+        match2: normMatch(r.match2)
+      };
+    }
+
+    function normalizarTeams(raw) {
+      const base = raw && typeof raw === "object" ? raw : {};
+      return {
+        activeRound: base.activeRound === 2 ? 2 : 1,
+        round1: Array.isArray(base.round1) ? base.round1 : [],
+        round2: Array.isArray(base.round2) ? base.round2 : [],
+        playedMatch2Ids: Array.isArray(base.playedMatch2Ids) ? base.playedMatch2Ids : []
+      };
+    }
+
+    function normalizarTexto(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9#\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function safeStorageGet(key, fallback) {
+      try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (_) {}
+    }
+
+    let registros = [];
+    let descalificados = [];
+    let configTorneo = {
+      boardClosed: false, showScheduleBox: false, defined: false, day: "", month: "", year: "", hour: "", minute: "", period: "PM"
+    };
+    let teamsState = {
+      activeRound: 1,
+      round1: [],
+      round2: [],
+      playedMatch2Ids: []
+    };
+    let activeSession = null;
+    let editingIndex = null;
+    let pendingRemovePayload = null;
+    let pendingSubSlot = null;
+    let lockedScrollY = 0;
+    let isSyncingFromCloud = false;
+
+    const adminView = document.getElementById("adminView");
+    const btnExitAdminView = document.getElementById("btnExitAdminView");
+    const btnPanel = document.getElementById("btnPanel");
+    const btnDrawerAuth = document.getElementById("btnDrawerAuth");
+    const drawerAdminStatus = document.getElementById("drawerAdminStatus");
+    const authModal = document.getElementById("authModal");
+    const authForm = document.getElementById("authForm");
+    const authUser = document.getElementById("authUser");
+    const authPass = document.getElementById("authPass");
+    const authCheck = document.getElementById("authCheck");
+    const authError = document.getElementById("authError");
+    const btnAuthSubmit = document.getElementById("btnAuthSubmit");
+    const sessionPill = document.getElementById("sessionPill");
+    const navTabTesteos = document.getElementById("navTabTesteos");
+    const trainerTabTitle = document.getElementById("trainerTabTitle");
+    const filterSearch = document.getElementById("filterSearch");
+    const filterRole = document.getElementById("filterRole");
+    const filterPlatform = document.getElementById("filterPlatform");
+    const filterCountry = document.getElementById("filterCountry");
+    const trainerPlayersList = document.getElementById("trainerPlayersList");
+    const teamsGrid = document.getElementById("teamsGrid");
+    const teamsStatusNote = document.getElementById("teamsStatusNote");
+    const btnRound1 = document.getElementById("btnRound1");
+    const btnRound2 = document.getElementById("btnRound2");
+    const btnShuffleTeams = document.getElementById("btnShuffleTeams");
+    const btnResetPlayedM2 = document.getElementById("btnResetPlayedM2");
+    const subPickerModal = document.getElementById("subPickerModal");
+    const subPickerTargetLabel = document.getElementById("subPickerTargetLabel");
+    const subFilterName = document.getElementById("subFilterName");
+    const subFilterCountry = document.getElementById("subFilterCountry");
+    const subFilterRole = document.getElementById("subFilterRole");
+    const subFilterPlatform = document.getElementById("subFilterPlatform");
+    const subPickerList = document.getElementById("subPickerList");
+    const removeReasonModal = document.getElementById("removeReasonModal");
+    const removeTargetLabel = document.getElementById("removeTargetLabel");
+    const removeReasonForm = document.getElementById("removeReasonForm");
+    const removeModalReason = document.getElementById("removeModalReason");
+    const disqualifiedTriggerWrap = document.getElementById("disqualifiedTriggerWrap");
+    const btnBackTop = document.getElementById("btnBackTop");
+
+    const killerCountEl = document.getElementById("killerCount");
+    const survivorCountEl = document.getElementById("survivorCount");
+    const killerBar = document.getElementById("killerBar");
+    const survivorBar = document.getElementById("survivorBar");
+    const killerStatus = document.getElementById("killerStatus");
+    const survivorStatus = document.getElementById("survivorStatus");
+    const killerSubWrap = document.getElementById("killerSubWrap");
+    const survivorSubWrap = document.getElementById("survivorSubWrap");
+    const killerSubBadge = document.getElementById("killerSubBadge");
+    const survivorSubBadge = document.getElementById("survivorSubBadge");
+    const killerHelpBtn = document.getElementById("killerHelpBtn");
+    const survivorHelpBtn = document.getElementById("survivorHelpBtn");
+    const optKiller = document.getElementById("optKiller");
+    const optSurvivor = document.getElementById("optSurvivor");
+    const topStatusText = document.getElementById("topStatusText");
+    const topStatusDot = document.getElementById("topStatusDot");
+    const btnHeroReg = document.getElementById("btnHeroReg");
+    const noticeModal = document.getElementById("noticeModal");
+    const acceptCondition = document.getElementById("acceptCondition");
+    const btnContinueNotice = document.getElementById("btnContinueNotice");
+    const regModal = document.getElementById("regModal");
+    const totalInscritosPill = document.getElementById("totalInscritosPill");
+    const rosterKillerBadge = document.getElementById("rosterKillerBadge");
+    const rosterSurvivorBadge = document.getElementById("rosterSurvivorBadge");
+    const rosterSubKillerBadge = document.getElementById("rosterSubKillerBadge");
+    const rosterSubSurvivorBadge = document.getElementById("rosterSubSurvivorBadge");
+    const rosterKillerList = document.getElementById("rosterKillerList");
+    const rosterSurvivorList = document.getElementById("rosterSurvivorList");
+    const rosterSubKillerList = document.getElementById("rosterSubKillerList");
+    const rosterSubSurvivorList = document.getElementById("rosterSubSurvivorList");
+    const scheduleBanner = document.getElementById("scheduleBanner");
+    const scheduleBannerValue = document.getElementById("scheduleBannerValue");
+    const boardClosedBox = document.getElementById("boardClosedBox");
+    const leaderboardGrid = document.getElementById("leaderboardGrid");
+    const btnToggleBoard = document.getElementById("btnToggleBoard");
+    const btnToggleSchedule = document.getElementById("btnToggleSchedule");
+    const schedDay = document.getElementById("schedDay");
+    const schedMonth = document.getElementById("schedMonth");
+    const schedYear = document.getElementById("schedYear");
+    const schedHour = document.getElementById("schedHour");
+    const schedMinute = document.getElementById("schedMinute");
+    const schedPeriod = document.getElementById("schedPeriod");
+    const killerBoardBody = document.getElementById("killerBoardBody");
+    const survivorBoardBody = document.getElementById("survivorBoardBody");
+    const disqualifiedBtnCount = document.getElementById("disqualifiedBtnCount");
+    const disqualifiedModal = document.getElementById("disqualifiedModal");
+    const disqualifiedModalList = document.getElementById("disqualifiedModalList");
+    const scoreModal = document.getElementById("scoreModal");
+    const scoreModalTitle = document.getElementById("scoreModalTitle");
+    const scoreModalPlayer = document.getElementById("scoreModalPlayer");
+    const scoreForm = document.getElementById("scoreForm");
+    const killer1Group = document.getElementById("killer1Group");
+    const killer1Select = document.getElementById("killer1Select");
+    const killer2Group = document.getElementById("killer2Group");
+    const killer2Select = document.getElementById("killer2Select");
+    const map1Select = document.getElementById("map1Select");
+    const count1Label = document.getElementById("count1Label");
+    const count1Input = document.getElementById("count1Input");
+    const score1Input = document.getElementById("score1Input");
+    const map2Select = document.getElementById("map2Select");
+    const count2Label = document.getElementById("count2Label");
+    const count2Input = document.getElementById("count2Input");
+    const score2Input = document.getElementById("score2Input");
+    const scorePreviewBox = document.getElementById("scorePreviewBox");
+    const detailModal = document.getElementById("detailModal");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailPlayerMeta = document.getElementById("detailPlayerMeta");
+    const detailMatchesContainer = document.getElementById("detailMatchesContainer");
+    const detailGrandTotalBox = document.getElementById("detailGrandTotalBox");
+
+    const btnBurger = document.getElementById("btnBurger");
+    const sideDrawer = document.getElementById("sideDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const btnCloseDrawer = document.getElementById("btnCloseDrawer");
+    const drawerMysteryLink = document.getElementById("drawerMysteryLink");
+    const mysteryView = document.getElementById("mysteryView");
+    const btnExitMystery = document.getElementById("btnExitMystery");
+    const floatingHelpPopover = document.getElementById("floatingHelpPopover");
+    const loadingScreen = document.getElementById("loadingScreen");
+
+    function isAdminRole() { return Boolean(activeSession && activeSession.role === "admin"); }
+    function isStaffOrAdmin() { return Boolean(activeSession && (activeSession.role === "admin" || activeSession.role === "staff")); }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function syncModalScrollLock() {
+      const anyModalOpen = Boolean(document.querySelector(".modal-bg.open")) || sideDrawer.classList.contains("open");
+      const alreadyLocked = document.body.classList.contains("modal-open");
+      if (anyModalOpen && !alreadyLocked) {
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.classList.add("modal-open");
+      } else if (!anyModalOpen && alreadyLocked) {
+        document.body.classList.remove("modal-open");
+        document.body.style.top = "";
+        window.scrollTo({ top: lockedScrollY, behavior: "instant" });
+      }
+    }
+
+    function openModal(modalEl) { modalEl.classList.add("open"); syncModalScrollLock(); }
+    function closeModal(modalEl) { modalEl.classList.remove("open"); syncModalScrollLock(); }
+
+    function abrirVistaAdmin() {
+      document.body.classList.remove("in-mystery");
+      mysteryView.classList.remove("active");
+      document.body.classList.add("in-admin");
+      adminView.classList.add("active");
+      setTrainerTab("tab-usuario");
+      actualizarPanel();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function salirVistaAdmin() {
+      document.body.classList.remove("in-admin");
+      adminView.classList.remove("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    btnExitAdminView.addEventListener("click", salirVistaAdmin);
+
+    function iniciarPantallaCarga() {
+      const alreadyLoaded = safeStorageGet("dbd_torneo_loaded_once", "") === "1";
+      if (alreadyLoaded) {
+        document.body.classList.remove("is-loading");
+        document.body.classList.add("skip-loader", "tournament-entered");
+        if (loadingScreen) loadingScreen.remove();
+        return;
+      }
+
+      const delaysMs = [2200, 3200, 4000];
+      const delay = delaysMs[Math.floor(Math.random() * delaysMs.length)];
+
+      setTimeout(() => {
+        safeStorageSet("dbd_torneo_loaded_once", "1");
+        document.body.classList.add("tournament-entered");
+        if (loadingScreen) loadingScreen.classList.add("zoom-out");
+        setTimeout(() => {
+          document.body.classList.remove("is-loading");
+          if (loadingScreen) loadingScreen.remove();
+        }, 800);
+      }, delay);
+    }
+
+    function cerrarDrawer() {
+      sideDrawer.classList.remove("open");
+      drawerBackdrop.classList.remove("open");
+      syncModalScrollLock();
+    }
+    btnBurger.addEventListener("click", () => {
+      sideDrawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+      syncModalScrollLock();
+    });
+    btnCloseDrawer.addEventListener("click", cerrarDrawer);
+    drawerBackdrop.addEventListener("click", cerrarDrawer);
+    sideDrawer.querySelectorAll("a[href^='#']").forEach(link => {
+      if (link.id !== "drawerMysteryLink") {
+        link.addEventListener("click", () => {
+          document.body.classList.remove("in-mystery", "in-admin");
+          mysteryView.classList.remove("active");
+          adminView.classList.remove("active");
+          cerrarDrawer();
+        });
+      }
+    });
+    drawerMysteryLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      cerrarDrawer();
+      document.body.classList.remove("in-admin");
+      adminView.classList.remove("active");
+      document.body.classList.add("in-mystery");
+      mysteryView.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    btnExitMystery.addEventListener("click", () => {
+      document.body.classList.remove("in-mystery");
+      mysteryView.classList.remove("active");
+    });
+
+    const mapOptionsHtml =
+      `<option value="${escapeHtml(UNCONFIRMED_MAP.name)}">Sin confirmar</option>` +
+      MAPS_CATALOG.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join("");
+    map1Select.innerHTML = mapOptionsHtml;
+    map2Select.innerHTML = mapOptionsHtml;
+
+    const killerOptionsHtml = KILLERS_CATALOG.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+    killer1Select.innerHTML = killerOptionsHtml;
+    killer2Select.innerHTML = killerOptionsHtml;
+
+    function setTrainerTab(tabId) {
+      if (tabId === "tab-testeos" && !isAdminRole()) tabId = "tab-usuario";
+      document.querySelectorAll(".trainer-nav-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+      });
+      document.querySelectorAll(".trainer-tab").forEach(t => t.classList.toggle("active", t.id === tabId));
+      const labels = {
+        "tab-usuario": "USUARIO",
+        "tab-testeos": "TESTEOS",
+        "tab-jugadores": "JUGADORES",
+        "tab-equipos": "EQUIPOS",
+        "tab-estado": "ESTADO DE TABLA"
+      };
+      trainerTabTitle.textContent = labels[tabId] || "USUARIO";
+      if (tabId === "tab-equipos") renderTeamsTab();
+    }
+
+    document.querySelectorAll(".trainer-nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => setTrainerTab(btn.getAttribute("data-tab")));
+    });
+
+    /* ==========================================================
+       SUPABASESYNC: AUTH, ESTADO, JUGADORES, DESCALIFICADOS
+       ========================================================== */
+    async function loadStaffProfile(userId) {
+      const { data, error } = await sb
+        .from("staff_users")
+        .select("user_id, username, role")
+        .eq("user_id", userId)
+        .single();
+      if (error || !data) return null;
+      return { userId: data.user_id, username: data.username, role: data.role };
+    }
+
+    async function refreshAuthSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user) {
+        activeSession = null;
+        actualizarSesionUI();
+        return;
+      }
+      const profile = await loadStaffProfile(session.user.id);
+      if (!profile) {
+        await sb.auth.signOut();
+        activeSession = null;
+      } else {
+        activeSession = profile;
+      }
+      actualizarSesionUI();
+    }
+
+    async function saveStateToSupabase() {
+      if (!isStaffOrAdmin() || isSyncingFromCloud) return;
+      const payload = {
+        id: "main",
+        board_closed: Boolean(configTorneo.boardClosed),
+        show_schedule_box: Boolean(configTorneo.showScheduleBox),
+        schedule_json: {
+          defined: Boolean(configTorneo.defined),
+          day: String(configTorneo.day || ""),
+          month: String(configTorneo.month || ""),
+          year: String(configTorneo.year || ""),
+          hour: String(configTorneo.hour || ""),
+          minute: String(configTorneo.minute || ""),
+          period: configTorneo.period === "AM" ? "AM" : "PM"
+        },
+        teams_json: normalizarTeams(teamsState),
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sb.from("tournament_state").upsert(payload, { onConflict: "id" });
+      if (error) console.error("Error guardando estado en Supabase:", error);
+    }
+
+    async function upsertPlayerToSupabase(player) {
+      const row = {
+        uid: player.uid,
+        discord: player.discord,
+        dbd_id: player.dbdId,
+        plataforma: player.plataforma,
+        pais: player.pais || "",
+        rol: player.rol,
+        match1: player.match1 || crearPartidaVacia(),
+        match2: player.match2 || crearPartidaVacia()
+      };
+      const { error } = await sb.from("tournament_players").upsert(row, { onConflict: "uid" });
+      if (error) {
+        console.error("Error guardando jugador:", error);
+        return false;
+      }
+      return true;
+    }
+
+    async function deletePlayerFromSupabase(uid) {
+      if (!isStaffOrAdmin()) return;
+      const { error } = await sb.from("tournament_players").delete().eq("uid", uid);
+      if (error) console.error("Error eliminando jugador:", error);
+    }
+
+    async function insertDisqualifiedToSupabase(entry) {
+      if (!isStaffOrAdmin()) return;
+      const { error } = await sb.from("tournament_disqualified").insert({
+        discord: entry.discord,
+        dbd_id: entry.dbdId,
+        rol: entry.rol,
+        plataforma: entry.plataforma,
+        pais: entry.pais || "",
+        reason: entry.reason || ""
+      });
+      if (error) console.error("Error guardando descalificado:", error);
+    }
+
+    async function fetchAllTournamentData() {
+      isSyncingFromCloud = true;
+      try {
+        const [stateRes, playersRes, dqRes] = await Promise.all([
+          sb.from("tournament_state").select("*").eq("id", "main").maybeSingle(),
+          sb.from("tournament_players").select("uid,discord,dbd_id,plataforma,pais,rol,match1,match2,created_at").order("created_at", { ascending: true }),
+          sb.from("tournament_disqualified").select("*").order("created_at", { ascending: false })
+        ]);
+
+        if (stateRes.data) {
+          const s = stateRes.data;
+          const sched = s.schedule_json || {};
+          configTorneo = {
+            boardClosed: Boolean(s.board_closed),
+            showScheduleBox: Boolean(s.show_schedule_box),
+            defined: Boolean(sched.defined),
+            day: String(sched.day || ""),
+            month: String(sched.month || ""),
+            year: String(sched.year || ""),
+            hour: String(sched.hour || ""),
+            minute: String(sched.minute || ""),
+            period: sched.period === "AM" ? "AM" : "PM"
+          };
+          teamsState = normalizarTeams(s.teams_json);
+        }
+
+        if (Array.isArray(playersRes.data)) {
+          registros = playersRes.data.map(normalizarRegistro);
+        }
+
+        if (Array.isArray(dqRes.data)) {
+          descalificados = dqRes.data.map(d => ({
+            discord: d.discord || "",
+            dbdId: d.dbd_id || "",
+            rol: d.rol || "",
+            plataforma: d.plataforma || "",
+            pais: d.pais || "",
+            reason: d.reason || ""
+          }));
+        }
+      } finally {
+        isSyncingFromCloud = false;
+      }
+      actualizarUI();
+    }
+
+    function setupRealtime() {
+      sb.channel("niebla-official-sync")
+        .on("postgres_changes", { event: "*", schema: "public", table: "tournament_state" }, () => {
+          fetchAllTournamentData();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "tournament_players" }, () => {
+          fetchAllTournamentData();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "tournament_disqualified" }, () => {
+          fetchAllTournamentData();
+        })
+        .subscribe();
+    }
+
+    /* ==========================================================
+       EQUIPOS
+       ========================================================== */
+    function pruneTeamsAgainstRegistros() {
+      const validUids = new Set(registros.map(r => r.uid));
+      teamsState.playedMatch2Ids = (teamsState.playedMatch2Ids || []).filter(uid => validUids.has(uid));
+      [teamsState.round1, teamsState.round2].forEach(roundTeams => {
+        if (!Array.isArray(roundTeams)) return;
+        roundTeams.forEach(team => {
+          if (team.killerUid && !validUids.has(team.killerUid)) team.killerUid = null;
+          if (Array.isArray(team.survivorUids)) {
+            team.survivorUids = team.survivorUids.map(uid => (uid && validUids.has(uid) ? uid : null));
+          }
+        });
+      });
+    }
+
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildTeamsForRound(roundNum, avoidRound1Pairs = false) {
+      const playedM2Set = new Set(teamsState.playedMatch2Ids || []);
+      const eligibleKillers = registros.filter(r => r.rol === "Killer" && (roundNum === 1 || !playedM2Set.has(r.uid)));
+      const eligibleSurvivors = registros.filter(r => r.rol === "Survivor" && (roundNum === 1 || !playedM2Set.has(r.uid)));
+
+      const kPool = shuffleArray(eligibleKillers);
+      const sPool = shuffleArray(eligibleSurvivors);
+
+      const usedK = new Set();
+      const usedS = new Set();
+      const teams = [];
+
+      for (let i = 0; i < 4; i++) {
+        let killer = kPool.find(k => !usedK.has(k.uid)) || null;
+        if (avoidRound1Pairs && killer && teamsState.round1[i] && teamsState.round1[i].killerUid === killer.uid) {
+          const alt = kPool.find(k => !usedK.has(k.uid) && k.uid !== killer.uid);
+          if (alt) killer = alt;
+        }
+        if (killer) usedK.add(killer.uid);
+
+        const squad = [];
+        for (let s = 0; s < 4; s++) {
+          const sur = sPool.find(p => !usedS.has(p.uid)) || null;
+          if (sur) {
+            usedS.add(sur.uid);
+            squad.push(sur.uid);
+          } else {
+            squad.push(null);
+          }
+        }
+
+        teams.push({
+          team: i + 1,
+          killerUid: killer ? killer.uid : null,
+          survivorUids: squad
+        });
+      }
+      return teams;
+    }
+
+    function ensureTeamsInitialized() {
+      pruneTeamsAgainstRegistros();
+      if (!Array.isArray(teamsState.round1) || teamsState.round1.length !== 4) {
+        teamsState.round1 = buildTeamsForRound(1, false);
+      }
+      if (!Array.isArray(teamsState.round2) || teamsState.round2.length !== 4) {
+        teamsState.round2 = buildTeamsForRound(2, true);
+      }
+    }
+
+    function getPlayerByUid(uid) {
+      return registros.find(r => r.uid === uid) || null;
+    }
+
+    function renderSubPickerList() {
+      if (!pendingSubSlot) return;
+      const nameQ = normalizarTexto(subFilterName.value);
+      const countryQ = normalizarTexto(subFilterCountry.value);
+      const roleQ = subFilterRole.value;
+      const platQ = subFilterPlatform.value;
+
+      const subs = registros
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => {
+          if (r.rol !== "Suplente Killer" && r.rol !== "Suplente Survivor") return false;
+          if (roleQ !== "ALL" && r.rol !== roleQ) return false;
+          if (platQ !== "ALL" && r.plataforma !== platQ) return false;
+          if (countryQ && !normalizarTexto(r.pais).includes(countryQ)) return false;
+          if (nameQ && !normalizarTexto(r.discord).includes(nameQ) && !normalizarTexto(r.dbdId).includes(nameQ)) return false;
+          return true;
+        });
+
+      if (!subs.length) {
+        subPickerList.innerHTML = `<div class="board-empty">No hay suplentes que coincidan con los filtros.</div>`;
+        return;
+      }
+
+      subPickerList.innerHTML = subs.map(({ r, idx }) => `
+        <div class="trainer-player-row">
+          <div class="trainer-player-meta">
+            <div class="trainer-player-name">[${escapeHtml(r.rol)}] ${escapeHtml(r.discord)}</div>
+            <div class="trainer-player-sub">${escapeHtml(r.dbdId)} • ${escapeHtml(r.plataforma)} • ${escapeHtml(r.pais || "N/A")}</div>
+          </div>
+          <div class="trainer-player-actions">
+            <button type="button" class="btn-admin" data-pick-sub="${idx}">AÑADIR AL EQUIPO</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openSubPicker(tIdx, kind, sIdx = null) {
+      pendingSubSlot = { tIdx, kind, sIdx };
+      const defaultRole = kind === "killer" ? "Suplente Killer" : "Suplente Survivor";
+      subPickerTargetLabel.textContent = `Equipo ${tIdx + 1} — Hueco ${kind === "killer" ? "Killer" : `Survivor #${sIdx + 1}`}`;
+      subFilterName.value = "";
+      subFilterCountry.value = "";
+      subFilterPlatform.value = "ALL";
+      subFilterRole.value = defaultRole;
+      renderSubPickerList();
+      openModal(subPickerModal);
+    }
+
+    [subFilterName, subFilterCountry, subFilterRole, subFilterPlatform].forEach(el => {
+      el.addEventListener("input", renderSubPickerList);
+      el.addEventListener("change", renderSubPickerList);
+    });
+
+    document.getElementById("btnCloseSubPicker").addEventListener("click", () => {
+      pendingSubSlot = null;
+      closeModal(subPickerModal);
+    });
+
+    subPickerList.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-pick-sub]");
+      if (!btn || !pendingSubSlot || !isStaffOrAdmin()) return;
+      const idx = Number(btn.getAttribute("data-pick-sub"));
+      const sub = registros[idx];
+      if (!sub) return;
+
+      const { tIdx, kind, sIdx } = pendingSubSlot;
+      const round = teamsState.activeRound === 2 ? 2 : 1;
+      const teams = round === 2 ? teamsState.round2 : teamsState.round1;
+      const team = teams[tIdx];
+      if (!team) return;
+
+      if (kind === "killer") {
+        const currentKillers = registros.filter(r => r.rol === "Killer").length;
+        if (currentKillers >= MAX_KILLERS && team.killerUid) {
+          await deletePlayerFromSupabase(team.killerUid);
+          registros = registros.filter(r => r.uid !== team.killerUid);
+        }
+        sub.rol = "Killer";
+        team.killerUid = sub.uid;
+      } else {
+        const currentSurvivors = registros.filter(r => r.rol === "Survivor").length;
+        const slotUid = team.survivorUids[sIdx];
+        if (currentSurvivors >= MAX_SURVIVORS && slotUid) {
+          await deletePlayerFromSupabase(slotUid);
+          registros = registros.filter(r => r.uid !== slotUid);
+        }
+        sub.rol = "Survivor";
+        team.survivorUids[sIdx] = sub.uid;
+      }
+
+      await upsertPlayerToSupabase(sub);
+      await saveStateToSupabase();
+
+      pendingSubSlot = null;
+      closeModal(subPickerModal);
+      actualizarUI();
+    });
+
+    function renderTeamsTab() {
+      ensureTeamsInitialized();
+      const round = teamsState.activeRound === 2 ? 2 : 1;
+      const teams = round === 2 ? teamsState.round2 : teamsState.round1;
+      const playedSet = new Set(teamsState.playedMatch2Ids || []);
+
+      btnRound1.classList.toggle("gold", round === 1);
+      btnRound2.classList.toggle("gold", round === 2);
+
+      teamsStatusNote.textContent = round === 1
+        ? "Partida 1: 4 equipos sin repetir jugadores. Al pasar a Partida 2 se restablece la rotación."
+        : `Partida 2 (rotación restablecida): ${playedSet.size} jugador(es) bloqueado(s) por ya haber jugado la 2da partida.`;
+
+      teamsGrid.innerHTML = teams.map((team, tIdx) => {
+        const killer = team.killerUid ? getPlayerByUid(team.killerUid) : null;
+        const killerPlayed = killer && playedSet.has(killer.uid);
+        const killerHtml = `
+          <div class="team-slot-row">
+            <div class="team-slot-info">
+              <div class="team-slot-role killer">KILLER</div>
+              <div class="team-slot-name">${killer ? escapeHtml(killer.discord) : "Sin asignar"}</div>
+              <div class="team-slot-sub">${killer ? escapeHtml(killer.dbdId) : "Hueco libre"}</div>
+            </div>
+            <div class="team-slot-btns">
+              ${killer ? `
+                <button type="button" class="btn-mini ${killerPlayed ? "played" : "gold"}" data-team-action="toggle-m2" data-uid="${escapeHtml(killer.uid)}">${killerPlayed ? "Jugó M2 ✓" : "Marcar M2"}</button>
+                <button type="button" class="btn-mini danger" data-team-action="remove-k" data-team="${tIdx}" data-uid="${escapeHtml(killer.uid)}">Quitar</button>
+              ` : `
+                <button type="button" class="btn-mini" data-team-action="sub-k" data-team="${tIdx}">+ Suplente</button>
+              `}
+            </div>
+          </div>
+        `;
+
+        const surHtml = [0, 1, 2, 3].map(sIdx => {
+          const uid = team.survivorUids[sIdx];
+          const sur = uid ? getPlayerByUid(uid) : null;
+          const surPlayed = sur && playedSet.has(sur.uid);
+          return `
+            <div class="team-slot-row">
+              <div class="team-slot-info">
+                <div class="team-slot-role">SURVIVOR #${sIdx + 1}</div>
+                <div class="team-slot-name">${sur ? escapeHtml(sur.discord) : "Sin asignar"}</div>
+                <div class="team-slot-sub">${sur ? escapeHtml(sur.dbdId) : "Hueco libre"}</div>
+              </div>
+              <div class="team-slot-btns">
+                ${sur ? `
+                  <button type="button" class="btn-mini ${surPlayed ? "played" : "gold"}" data-team-action="toggle-m2" data-uid="${escapeHtml(sur.uid)}">${surPlayed ? "Jugó M2 ✓" : "Marcar M2"}</button>
+                  <button type="button" class="btn-mini danger" data-team-action="remove-s" data-team="${tIdx}" data-slot="${sIdx}" data-uid="${escapeHtml(sur.uid)}">Quitar</button>
+                ` : `
+                  <button type="button" class="btn-mini" data-team-action="sub-s" data-team="${tIdx}" data-slot="${sIdx}">+ Suplente</button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="team-card">
+            <div class="team-card-head">
+              <span class="team-card-title">EQUIPO / LOBBY ${team.team}</span>
+              <span class="roster-count-badge">PARTIDA ${round}</span>
+            </div>
+            ${killerHtml}
+            ${surHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    btnRound1.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      teamsState.activeRound = 1;
+      await saveStateToSupabase();
+      renderTeamsTab();
+    });
+
+    btnRound2.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      teamsState.activeRound = 2;
+      teamsState.round2 = buildTeamsForRound(2, true);
+      await saveStateToSupabase();
+      renderTeamsTab();
+    });
+
+    btnShuffleTeams.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      const round = teamsState.activeRound === 2 ? 2 : 1;
+      if (round === 1) teamsState.round1 = buildTeamsForRound(1, false);
+      else teamsState.round2 = buildTeamsForRound(2, true);
+      await saveStateToSupabase();
+      renderTeamsTab();
+    });
+
+    btnResetPlayedM2.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      teamsState.playedMatch2Ids = [];
+      await saveStateToSupabase();
+      renderTeamsTab();
+    });
+
+    teamsGrid.addEventListener("click", async (e) => {
+      if (!isStaffOrAdmin()) return;
+      const btn = e.target.closest("[data-team-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-team-action");
+      const round = teamsState.activeRound === 2 ? 2 : 1;
+      const teams = round === 2 ? teamsState.round2 : teamsState.round1;
+      const tIdx = Number(btn.getAttribute("data-team"));
+      const sIdx = Number(btn.getAttribute("data-slot"));
+
+      if (action === "toggle-m2") {
+        const uid = btn.getAttribute("data-uid");
+        const set = new Set(teamsState.playedMatch2Ids || []);
+        if (set.has(uid)) set.delete(uid);
+        else set.add(uid);
+        teamsState.playedMatch2Ids = Array.from(set);
+        await saveStateToSupabase();
+        actualizarUI();
+      } else if (action === "remove-k" || action === "remove-s") {
+        const uid = btn.getAttribute("data-uid");
+        const playerIdx = registros.findIndex(r => r.uid === uid);
+        const target = playerIdx >= 0 ? registros[playerIdx] : null;
+        if (!target) {
+          if (action === "remove-k" && teams[tIdx]) teams[tIdx].killerUid = null;
+          if (action === "remove-s" && teams[tIdx]) teams[tIdx].survivorUids[sIdx] = null;
+          await saveStateToSupabase();
+          return actualizarUI();
+        }
+        pendingRemovePayload = {
+          playerIdx,
+          uid: target.uid,
+          fromTeam: { round, tIdx, kind: action === "remove-k" ? "killer" : "survivor", sIdx }
+        };
+        removeTargetLabel.textContent = `${target.discord} (${target.dbdId}) — [${target.rol}]`;
+        removeModalReason.value = "";
+        openModal(removeReasonModal);
+      } else if (action === "sub-k") {
+        return openSubPicker(tIdx, "killer", null);
+      } else if (action === "sub-s") {
+        return openSubPicker(tIdx, "survivor", sIdx);
+      }
+    });
+
+    function actualizarSesionUI() {
+      const authed = isStaffOrAdmin();
+      btnPanel.classList.toggle("visible", authed);
+      if (authed) {
+        const roleLabel = isAdminRole() ? "Admin" : "Staff";
+        btnPanel.textContent = `PANEL ${roleLabel.toUpperCase()}`;
+        sessionPill.textContent = `Sesión activa: ${roleLabel} (${activeSession.username})`;
+        drawerAdminStatus.textContent = `Sesión iniciada como ${activeSession.username}.`;
+        btnDrawerAuth.textContent = "ABRIR PANEL ADMIN";
+        navTabTesteos.classList.toggle("hidden", !isAdminRole());
+      } else {
+        drawerAdminStatus.textContent = "Inicia sesión";
+        btnDrawerAuth.textContent = "INICIAR SESIÓN";
+        navTabTesteos.classList.add("hidden");
+      }
+    }
+
+    function abrirLoginModal() {
+      cerrarDrawer();
+      authError.textContent = "";
+      authCheck.checked = false;
+      openModal(authModal);
+    }
+
+    btnDrawerAuth.addEventListener("click", () => {
+      if (isStaffOrAdmin()) {
+        cerrarDrawer();
+        abrirVistaAdmin();
+      } else {
+        abrirLoginModal();
+      }
+    });
+
+    btnPanel.addEventListener("click", () => {
+      if (!isStaffOrAdmin()) return abrirLoginModal();
+      abrirVistaAdmin();
+    });
+
+    document.getElementById("btnCloseAuth").addEventListener("click", () => closeModal(authModal));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!authCheck.checked) {
+        authError.textContent = "Marca la casilla de confirmación antes de continuar.";
+        return;
+      }
+
+      const codename = authUser.value.trim().toLowerCase();
+      const password = authPass.value;
+
+      if (!codename) {
+        authError.textContent = "Ingresa tu usuario.";
+        return;
+      }
+
+      btnAuthSubmit.disabled = true;
+      authError.textContent = "";
+
+      try {
+        const email = `${codename}@${STAFF_EMAIL_DOMAIN}`;
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !data.user) {
+          authError.textContent = "Credenciales incorrectas o acceso denegado.";
+          return;
+        }
+
+        const profile = await loadStaffProfile(data.user.id);
+        if (!profile) {
+          await sb.auth.signOut();
+          authError.textContent = "Esta cuenta no tiene permisos registrados en staff_users.";
+          return;
+        }
+
+        activeSession = profile;
+        authForm.reset();
+        closeModal(authModal);
+        actualizarSesionUI();
+        await fetchAllTournamentData();
+        abrirVistaAdmin();
+      } finally {
+        btnAuthSubmit.disabled = false;
+      }
+    });
+
+    document.getElementById("btnLogoutPanel").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      activeSession = null;
+      salirVistaAdmin();
+      actualizarSesionUI();
+    });
+
+    /* ==========================================================
+       PUNTUACIÓN, TABLAS Y UI
+       ========================================================== */
+    function getMapObj(partida) {
+      if (!partida || !partida.confirmedMap || !partida.map || partida.map === UNCONFIRMED_MAP.name) return UNCONFIRMED_MAP;
+      return MAPS_CATALOG.find(m => m.name === partida.map) || UNCONFIRMED_MAP;
+    }
+    function redondearPuntuacionPartida(rawScore) {
+      const n = Math.max(0, Math.floor(Number(rawScore) || 0));
+      const baseMiles = Math.floor(n / 1000);
+      return (n % 1000) > 500 ? baseMiles + 1 : baseMiles;
+    }
+    function puntosPorUnidad(player) { return player.rol === "Killer" ? 3 : 5; }
+    function calcularPuntosPartida(player, partida) {
+      return ((Math.max(0, Number(partida.count) || 0)) * puntosPorUnidad(player)) + (Math.max(0, Number(partida.roundedScore) || 0));
+    }
+    function calcularTotalJugador(player) {
+      return calcularPuntosPartida(player, player.match1) + calcularPuntosPartida(player, player.match2);
+    }
+    function totalElimsEscapes(player) { return (Number(player.match1.count) || 0) + (Number(player.match2.count) || 0); }
+    function totalPtsPartidasRedondeadas(player) { return (Number(player.match1.roundedScore) || 0) + (Number(player.match2.roundedScore) || 0); }
+
+    function formatearFechaHoraTorneo() {
+      if (!configTorneo.defined || !configTorneo.day || !configTorneo.month || !configTorneo.year || !configTorneo.hour) {
+        return "Fecha y hora de torneo por definir";
+      }
+      const d = String(configTorneo.day).padStart(2, "0");
+      const m = String(configTorneo.month).padStart(2, "0");
+      const y = String(configTorneo.year);
+      const h = String(configTorneo.hour).padStart(2, "0");
+      const min = String(configTorneo.minute || "0").padStart(2, "0");
+      const p = configTorneo.period === "AM" ? "AM" : "PM";
+      return `${d}/${m}/${y} — ${h}:${min} ${p}`;
+    }
+
+    function actualizarEstadoTablaYHorario() {
+      const isClosed = Boolean(configTorneo.boardClosed);
+      scheduleBanner.classList.toggle("visible", Boolean(configTorneo.showScheduleBox));
+      scheduleBannerValue.textContent = formatearFechaHoraTorneo();
+
+      boardClosedBox.classList.toggle("visible", isClosed);
+      leaderboardGrid.classList.toggle("hidden", isClosed);
+      disqualifiedTriggerWrap.classList.toggle("hidden", isClosed);
+      if (isClosed) closeModal(disqualifiedModal);
+
+      btnToggleBoard.textContent = isClosed ? "Abrir tabla de clasificación" : "Cerrar tabla de clasificación";
+      btnToggleSchedule.textContent = configTorneo.showScheduleBox ? "Ocultar recuadro fecha/hora" : "Mostrar recuadro fecha/hora";
+    }
+
+    function renderRosterSlots(container, players, maxSlots, emptyLabel) {
+      const items = [];
+      for (let i = 0; i < maxSlots; i++) {
+        const p = players[i];
+        items.push(p
+          ? `<div class="player-slot filled"><div class="player-info"><div class="player-discord"><span class="slot-num">#${i + 1}</span>${escapeHtml(p.discord)}</div><div class="player-dbd">${escapeHtml(p.dbdId)}</div></div><span class="platform-tag">${escapeHtml(p.plataforma)}</span></div>`
+          : `<div class="player-slot"><div class="player-info"><div class="player-empty-text"><span class="slot-num">#${i + 1}</span>${emptyLabel}</div></div></div>`
+        );
+      }
+      container.innerHTML = items.join("");
+    }
+
+    function actualizarListaParticipantes() {
+      const killers = registros.filter(r => r.rol === "Killer");
+      const survivors = registros.filter(r => r.rol === "Survivor");
+      const subKillers = registros.filter(r => r.rol === "Suplente Killer");
+      const subSurvivors = registros.filter(r => r.rol === "Suplente Survivor");
+      totalInscritosPill.innerHTML = `TOTAL INSCRITOS: <strong>${killers.length + survivors.length} / ${MAX_KILLERS + MAX_SURVIVORS}</strong>`;
+      rosterKillerBadge.textContent = `${killers.length} / ${MAX_KILLERS}`;
+      rosterSurvivorBadge.textContent = `${survivors.length} / ${MAX_SURVIVORS}`;
+      rosterSubKillerBadge.textContent = `${subKillers.length} / ${MAX_SUB_KILLERS}`;
+      rosterSubSurvivorBadge.textContent = `${subSurvivors.length} / ${MAX_SUB_SURVIVORS}`;
+      renderRosterSlots(rosterKillerList, killers, MAX_KILLERS, "Cupo libre");
+      renderRosterSlots(rosterSurvivorList, survivors, MAX_SURVIVORS, "Cupo libre");
+      renderRosterSlots(rosterSubKillerList, subKillers, MAX_SUB_KILLERS, "Suplente libre");
+      renderRosterSlots(rosterSubSurvivorList, subSurvivors, MAX_SUB_SURVIVORS, "Suplente libre");
+    }
+
+    function renderLeaderboardRows(tbody, roleName, emptyText) {
+      const isKillerBoard = roleName === "Killer";
+      const listWithIdx = registros
+        .map((player, idx) => ({ player, idx, total: calcularTotalJugador(player) }))
+        .filter(item => item.player.rol === roleName)
+        .sort((a, b) => b.total !== a.total ? b.total - a.total : totalElimsEscapes(b.player) - totalElimsEscapes(a.player));
+
+      if (!listWithIdx.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="board-empty">${emptyText}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = listWithIdx.map((item, position) => {
+        const rank = position + 1;
+        const rankClass = isKillerBoard ? (rank === 1 ? "rank-1" : "") : (rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : "");
+        return `
+          <tr>
+            <td class="center"><span class="rank-pill ${rankClass}">${rank}</span></td>
+            <td><div class="board-player-name">${escapeHtml(item.player.discord)}</div><div class="board-player-sub">${escapeHtml(item.player.dbdId)} • ${escapeHtml(item.player.plataforma)}</div></td>
+            <td class="num">${totalElimsEscapes(item.player)}</td>
+            <td class="num">${totalPtsPartidasRedondeadas(item.player)} pts</td>
+            <td class="num"><span class="pts-total">${item.total}</span></td>
+            <td class="center" style="white-space:nowrap;">
+              <button type="button" class="btn-action-row" data-action="detail" data-idx="${item.idx}">DETALLES</button>
+              <button type="button" class="btn-action-row" data-action="points" data-idx="${item.idx}">PUNTOS</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderMatchDetailCard(label, player, partida) {
+      const perUnit = puntosPorUnidad(player);
+      const count = Math.max(0, Number(partida.count) || 0);
+      const unitPts = count * perUnit;
+      const rawScore = Math.max(0, Number(partida.rawScore) || 0);
+      const roundedPts = Math.max(0, Number(partida.roundedScore) || 0);
+      const mapObj = getMapObj(partida);
+      const countTitle = player.rol === "Killer" ? "Num de eliminaciones" : "Num de escapes";
+      const killerRow = player.rol === "Killer"
+        ? `<div class="detail-row-item"><span>Killer jugado:</span><strong>${escapeHtml(partida.killer || "Sin confirmar")}</strong></div>`
+        : "";
+      return `
+        <div class="match-detail-card">
+          <div class="match-detail-heading">${label}:</div>
+          <div class="detail-map-box"><img src="${escapeHtml(mapObj.img)}" alt="${escapeHtml(mapObj.name)}" /></div>
+          <div class="detail-map-title">${escapeHtml(mapObj.name)}</div>
+          <div class="detail-rows">
+            ${killerRow}
+            <div class="detail-row-item"><span>${countTitle}:</span><strong>${count} (${unitPts} pts)</strong></div>
+            <div class="detail-row-item"><span>Puntuacion de partida:</span><strong>${rawScore} (subtotal: ${roundedPts} pts)</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function abrirModalDetalles(idx) {
+      const player = registros[idx];
+      if (!player) return;
+      detailTitle.textContent = player.rol === "Killer" ? "DETALLES — KILLER" : "DETALLES — SURVIVOR";
+      detailPlayerMeta.textContent = `${player.discord} (${player.dbdId}) • ${player.plataforma}`;
+      detailMatchesContainer.innerHTML = renderMatchDetailCard("Partida 1", player, player.match1) + renderMatchDetailCard("Partida 2", player, player.match2);
+      detailGrandTotalBox.innerHTML = `<span>PUNTUACIÓN TOTAL:</span><strong>${calcularTotalJugador(player)} PTS</strong>`;
+      openModal(detailModal);
+    }
+    document.getElementById("btnCloseDetail").addEventListener("click", () => closeModal(detailModal));
+
+    function actualizarClasificacion() {
+      renderLeaderboardRows(killerBoardBody, "Killer", "Aún no hay Killers inscritos.");
+      renderLeaderboardRows(survivorBoardBody, "Survivor", "Aún no hay Survivors inscritos.");
+    }
+
+    function handleBoardActionClick(e) {
+      const btn = e.target.closest(".btn-action-row");
+      if (!btn) return;
+      const idx = Number(btn.getAttribute("data-idx"));
+      if (btn.getAttribute("data-action") === "detail") abrirModalDetalles(idx);
+      else if (isStaffOrAdmin()) abrirModalPuntos(idx);
+      else abrirLoginModal();
+    }
+    killerBoardBody.addEventListener("click", handleBoardActionClick);
+    survivorBoardBody.addEventListener("click", handleBoardActionClick);
+
+    function actualizarDescalificados() {
+      disqualifiedBtnCount.textContent = String(descalificados.length);
+      if (!descalificados.length) {
+        disqualifiedModalList.innerHTML = `<div class="disqualified-empty">No hay participantes descalificados por el momento.</div>`;
+        return;
+      }
+      disqualifiedModalList.innerHTML = descalificados.map(d => `
+        <div class="disqualified-card">
+          <div class="disqualified-top"><span class="disqualified-name">${escapeHtml(d.discord)} (${escapeHtml(d.dbdId)})</span><span class="disqualified-role">${escapeHtml(d.rol)}</span></div>
+          <div class="disqualified-reason"><strong>Motivo:</strong> ${escapeHtml(d.reason || "Sin motivo especificado")}</div>
+        </div>
+      `).join("");
+    }
+    document.getElementById("btnOpenDisqualified").addEventListener("click", () => { actualizarDescalificados(); openModal(disqualifiedModal); });
+    document.getElementById("btnCloseDisqualified").addEventListener("click", () => closeModal(disqualifiedModal));
+
+    function actualizarScorePreview() {
+      if (editingIndex === null || !registros[editingIndex]) return;
+      const player = registros[editingIndex];
+      const perUnit = puntosPorUnidad(player);
+      const unitWord = player.rol === "Killer" ? "elims" : "escapes";
+      const c1 = Math.max(0, Math.floor(Number(count1Input.value) || 0));
+      const r1 = redondearPuntuacionPartida(score1Input.value);
+      const t1 = (c1 * perUnit) + r1;
+      const c2 = Math.max(0, Math.floor(Number(count2Input.value) || 0));
+      const r2 = redondearPuntuacionPartida(score2Input.value);
+      const t2 = (c2 * perUnit) + r2;
+      scorePreviewBox.innerHTML = `Partida 1 (${escapeHtml(map1Select.value)}): <strong>${t1} pts</strong> (${c1} ${unitWord}, ${r1} pts partida)<br />Partida 2 (${escapeHtml(map2Select.value)}): <strong>${t2} pts</strong> (${c2} ${unitWord}, ${r2} pts partida)<br />Puntuación total: <strong>${t1 + t2} pts</strong>`;
+    }
+
+    function abrirModalPuntos(idx) {
+      const player = registros[idx];
+      if (!player) return;
+      editingIndex = idx;
+      const isKiller = player.rol === "Killer";
+      const unitLabel = isKiller ? "Eliminaciones (3 pts c/u)" : "Escapes individuales (5 pts c/u)";
+      scoreModalTitle.textContent = isKiller ? "PUNTOS KILLER (2 PARTIDAS)" : "PUNTOS SURVIVOR (2 PARTIDAS)";
+      scoreModalPlayer.textContent = `${player.discord} (${player.dbdId}) • Total actual: ${calcularTotalJugador(player)} pts`;
+
+      killer1Group.style.display = isKiller ? "block" : "none";
+      killer2Group.style.display = isKiller ? "block" : "none";
+      if (isKiller) {
+        killer1Select.value = KILLERS_CATALOG.includes(player.match1.killer) ? player.match1.killer : "Sin confirmar";
+        killer2Select.value = KILLERS_CATALOG.includes(player.match2.killer) ? player.match2.killer : "Sin confirmar";
+      }
+
+      map1Select.value = player.match1.confirmedMap ? getMapObj(player.match1).name : UNCONFIRMED_MAP.name;
+      count1Label.textContent = `${unitLabel} — Partida 1`;
+      count1Input.value = String(player.match1.count || 0);
+      score1Input.value = String(player.match1.rawScore || 0);
+      map2Select.value = player.match2.confirmedMap ? getMapObj(player.match2).name : UNCONFIRMED_MAP.name;
+      count2Label.textContent = `${unitLabel} — Partida 2`;
+      count2Input.value = String(player.match2.count || 0);
+      score2Input.value = String(player.match2.rawScore || 0);
+      actualizarScorePreview();
+      openModal(scoreModal);
+    }
+
+    [killer1Select, killer2Select, map1Select, count1Input, score1Input, map2Select, count2Input, score2Input].forEach(el => {
+      el.addEventListener("input", actualizarScorePreview);
+      el.addEventListener("change", actualizarScorePreview);
+    });
+    document.getElementById("btnCloseScoreModal").addEventListener("click", () => { editingIndex = null; closeModal(scoreModal); });
+
+    scoreForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isStaffOrAdmin() || editingIndex === null || !registros[editingIndex]) return;
+      const player = registros[editingIndex];
+      const isKiller = player.rol === "Killer";
+      const m1Confirmed = map1Select.value !== UNCONFIRMED_MAP.name;
+      const m2Confirmed = map2Select.value !== UNCONFIRMED_MAP.name;
+      player.match1 = {
+        map: m1Confirmed ? map1Select.value : UNCONFIRMED_MAP.name,
+        confirmedMap: m1Confirmed,
+        killer: isKiller ? killer1Select.value : "Sin confirmar",
+        count: Math.max(0, Math.floor(Number(count1Input.value) || 0)),
+        rawScore: Math.max(0, Math.floor(Number(score1Input.value) || 0)),
+        roundedScore: redondearPuntuacionPartida(score1Input.value)
+      };
+      player.match2 = {
+        map: m2Confirmed ? map2Select.value : UNCONFIRMED_MAP.name,
+        confirmedMap: m2Confirmed,
+        killer: isKiller ? killer2Select.value : "Sin confirmar",
+        count: Math.max(0, Math.floor(Number(count2Input.value) || 0)),
+        rawScore: Math.max(0, Math.floor(Number(score2Input.value) || 0)),
+        roundedScore: redondearPuntuacionPartida(score2Input.value)
+      };
+      await upsertPlayerToSupabase(player);
+      editingIndex = null;
+      closeModal(scoreModal);
+      actualizarUI();
+    });
+
+    function renderTrainerPlayers() {
+      const searchVal = normalizarTexto(filterSearch.value);
+      const roleVal = filterRole.value;
+      const platVal = filterPlatform.value;
+      const countryVal = normalizarTexto(filterCountry.value);
+
+      const filtered = registros.filter((r) => {
+        if (roleVal !== "ALL" && r.rol !== roleVal) return false;
+        if (platVal !== "ALL" && r.plataforma !== platVal) return false;
+        if (countryVal && !normalizarTexto(r.pais).includes(countryVal)) return false;
+        if (searchVal) {
+          const hayNombre = normalizarTexto(r.discord).includes(searchVal);
+          const hayId = normalizarTexto(r.dbdId).includes(searchVal);
+          if (!hayNombre && !hayId) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        trainerPlayersList.innerHTML = `<div class="board-empty">No hay jugadores que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      trainerPlayersList.innerHTML = filtered.map((r) => `
+        <div class="trainer-player-row">
+          <div class="trainer-player-meta">
+            <div class="trainer-player-name">${escapeHtml(r.discord)}</div>
+            <div class="trainer-player-sub">ID DBD: ${escapeHtml(r.dbdId)} • ${escapeHtml(r.plataforma)} • País: ${escapeHtml(r.pais || "N/A")} • ${escapeHtml(r.rol)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    [filterSearch, filterRole, filterPlatform, filterCountry].forEach(el => {
+      el.addEventListener("input", renderTrainerPlayers);
+      el.addEventListener("change", renderTrainerPlayers);
+    });
+
+    document.getElementById("btnCancelRemove").addEventListener("click", () => {
+      pendingRemovePayload = null;
+      closeModal(removeReasonModal);
+    });
+
+    removeReasonForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isStaffOrAdmin() || !pendingRemovePayload) return;
+      const { uid, fromTeam } = pendingRemovePayload;
+      const target = registros.find(r => r.uid === uid);
+      const reason = removeModalReason.value.trim() || "Removido por administración";
+
+      if (target) {
+        const dqEntry = {
+          discord: target.discord,
+          dbdId: target.dbdId,
+          rol: target.rol,
+          plataforma: target.plataforma,
+          pais: target.pais || "",
+          reason
+        };
+        await insertDisqualifiedToSupabase(dqEntry);
+        await deletePlayerFromSupabase(uid);
+        descalificados.unshift(dqEntry);
+        registros = registros.filter(r => r.uid !== uid);
+      }
+
+      teamsState.playedMatch2Ids = (teamsState.playedMatch2Ids || []).filter(id => id !== uid);
+
+      [teamsState.round1, teamsState.round2].forEach((roundTeams) => {
+        if (!Array.isArray(roundTeams)) return;
+        roundTeams.forEach((team) => {
+          if (team.killerUid === uid) team.killerUid = null;
+          if (Array.isArray(team.survivorUids)) {
+            team.survivorUids = team.survivorUids.map(id => (id === uid ? null : id));
+          }
+        });
+      });
+
+      if (fromTeam) {
+        const teams = fromTeam.round === 2 ? teamsState.round2 : teamsState.round1;
+        const team = teams && teams[fromTeam.tIdx];
+        if (team) {
+          if (fromTeam.kind === "killer") team.killerUid = null;
+          else team.survivorUids[fromTeam.sIdx] = null;
+        }
+      }
+
+      await saveStateToSupabase();
+      pendingRemovePayload = null;
+      closeModal(removeReasonModal);
+      actualizarUI();
+    });
+
+    btnToggleBoard.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      configTorneo.boardClosed = !configTorneo.boardClosed;
+      actualizarEstadoTablaYHorario();
+      await saveStateToSupabase();
+    });
+
+    btnToggleSchedule.addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      configTorneo.showScheduleBox = !configTorneo.showScheduleBox;
+      actualizarEstadoTablaYHorario();
+      await saveStateToSupabase();
+    });
+
+    document.getElementById("btnSaveSchedule").addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      const day = Math.min(31, Math.max(1, Number(schedDay.value) || 0));
+      const month = Math.min(12, Math.max(1, Number(schedMonth.value) || 0));
+      const year = Math.max(2026, Number(schedYear.value) || 0);
+      const hour = Math.min(12, Math.max(1, Number(schedHour.value) || 0));
+      const minute = Math.min(59, Math.max(0, Number(schedMinute.value) || 0));
+      if (!day || !month || !year || !hour) {
+        return alert("Completa día, mes, año y hora (1-12) antes de guardar.");
+      }
+      configTorneo.day = String(day);
+      configTorneo.month = String(month);
+      configTorneo.year = String(year);
+      configTorneo.hour = String(hour);
+      configTorneo.minute = String(minute);
+      configTorneo.period = schedPeriod.value === "AM" ? "AM" : "PM";
+      configTorneo.defined = true;
+      configTorneo.showScheduleBox = true;
+      actualizarEstadoTablaYHorario();
+      await saveStateToSupabase();
+    });
+
+    document.getElementById("btnResetSchedule").addEventListener("click", async () => {
+      if (!isStaffOrAdmin()) return;
+      configTorneo.defined = false;
+      configTorneo.day = "";
+      configTorneo.month = "";
+      configTorneo.year = "";
+      configTorneo.hour = "";
+      configTorneo.minute = "";
+      configTorneo.showScheduleBox = true;
+      actualizarPanel();
+      actualizarEstadoTablaYHorario();
+      await saveStateToSupabase();
+    });
+
+    function actualizarPanel() {
+      schedDay.value = configTorneo.day || "";
+      schedMonth.value = configTorneo.month || "";
+      schedYear.value = configTorneo.year || "";
+      schedHour.value = configTorneo.hour || "";
+      schedMinute.value = configTorneo.minute || "";
+      schedPeriod.value = configTorneo.period || "PM";
+      renderTrainerPlayers();
+      renderTeamsTab();
+      actualizarEstadoTablaYHorario();
+    }
+
+    function actualizarUI() {
+      ensureTeamsInitialized();
+      const k = registros.filter(r => r.rol === "Killer").length;
+      const s = registros.filter(r => r.rol === "Survivor").length;
+      const sk = registros.filter(r => r.rol === "Suplente Killer").length;
+      const ss = registros.filter(r => r.rol === "Suplente Survivor").length;
+      const kFull = k >= MAX_KILLERS, sFull = s >= MAX_SURVIVORS, skFull = sk >= MAX_SUB_KILLERS, ssFull = ss >= MAX_SUB_SURVIVORS;
+
+      killerCountEl.textContent = `${k} / ${MAX_KILLERS}`;
+      survivorCountEl.textContent = `${s} / ${MAX_SURVIVORS}`;
+      killerBar.style.width = `${Math.min(100, (k / MAX_KILLERS) * 100)}%`;
+      survivorBar.style.width = `${Math.min(100, (s / MAX_SURVIVORS) * 100)}%`;
+
+      killerStatus.textContent = kFull ? "LLENO" : "DISPONIBLE";
+      killerStatus.classList.toggle("full", kFull);
+      killerSubWrap.classList.toggle("show", kFull);
+      killerSubBadge.classList.toggle("full", skFull);
+      killerHelpBtn.classList.toggle("hidden", skFull);
+
+      survivorStatus.textContent = sFull ? "LLENO" : "DISPONIBLE";
+      survivorStatus.classList.toggle("full", sFull);
+      survivorSubWrap.classList.toggle("show", sFull);
+      survivorSubBadge.classList.toggle("full", ssFull);
+      survivorHelpBtn.classList.toggle("hidden", ssFull);
+
+      optKiller.value = kFull ? "Suplente Killer" : "Killer";
+      optKiller.textContent = kFull ? (skFull ? "SUPLENTES KILLER LLENOS" : "SUPLENTE PARA KILLER") : "KILLER";
+      optKiller.disabled = kFull && skFull;
+
+      optSurvivor.value = sFull ? "Suplente Survivor" : "Survivor";
+      optSurvivor.textContent = sFull ? (ssFull ? "SUPLENTES SURVIVOR LLENOS" : "SUPLENTE PARA SURVIVOR") : "SURVIVOR";
+      optSurvivor.disabled = sFull && ssFull;
+
+      if (kFull && sFull && skFull && ssFull) {
+        topStatusText.textContent = "CUPOS Y SUPLENTES LLENOS";
+        topStatusDot.className = "dot closed";
+        btnHeroReg.disabled = true; btnHeroReg.textContent = "CUPOS LLENOS";
+      } else if (kFull && sFull) {
+        topStatusText.textContent = "SUPLENTES ABIERTOS";
+        topStatusDot.className = "dot sub";
+        btnHeroReg.disabled = false; btnHeroReg.textContent = "INSCRIBIRME AHORA";
+      } else {
+        topStatusText.textContent = "INSCRIPCIONES ABIERTAS";
+        topStatusDot.className = "dot";
+        btnHeroReg.disabled = false; btnHeroReg.textContent = "INSCRIBIRME AHORA";
+      }
+
+      if (safeStorageGet("dbd_torneo_ya_inscrito", "") === "1") {
+        btnHeroReg.disabled = true;
+        btnHeroReg.textContent = "YA ESTÁS INSCRITO";
+      }
+
+      actualizarSesionUI();
+      actualizarListaParticipantes();
+      actualizarClasificacion();
+      actualizarDescalificados();
+      actualizarPanel();
+    }
+
+    function showHelpPopover(btn) {
+      if (!btn) return;
+      const text = btn.getAttribute("data-help");
+      if (!text) return;
+      floatingHelpPopover.textContent = text;
+      floatingHelpPopover.classList.add("visible");
+
+      const rect = btn.getBoundingClientRect();
+      const popRect = floatingHelpPopover.getBoundingClientRect();
+      const popWidth = popRect.width || 280;
+      const popHeight = popRect.height || 96;
+
+      let left = rect.right - popWidth;
+      if (left < 12) left = 12;
+      if (left + popWidth > window.innerWidth - 12) left = window.innerWidth - popWidth - 12;
+
+      let top = rect.top - popHeight - 10;
+      if (top < 74) top = rect.bottom + 10;
+
+      floatingHelpPopover.style.left = `${left}px`;
+      floatingHelpPopover.style.top = `${top}px`;
+    }
+
+    function hideHelpPopover() { floatingHelpPopover.classList.remove("visible"); }
+
+    document.querySelectorAll(".help-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (floatingHelpPopover.classList.contains("visible") && floatingHelpPopover.textContent === btn.getAttribute("data-help")) hideHelpPopover();
+        else showHelpPopover(btn);
+      });
+    });
+
+    document.addEventListener("click", (e) => { if (!floatingHelpPopover.contains(e.target)) hideHelpPopover(); });
+    window.addEventListener("scroll", () => {
+      hideHelpPopover();
+      if (!document.body.classList.contains("modal-open")) {
+        btnBackTop.classList.toggle("visible", window.scrollY > 360);
+      }
+    }, { passive: true });
+    window.addEventListener("resize", hideHelpPopover);
+
+    btnBackTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    function abrirAviso() { acceptCondition.checked = false; btnContinueNotice.disabled = true; openModal(noticeModal); }
+    btnHeroReg.addEventListener("click", abrirAviso);
+    acceptCondition.addEventListener("change", () => { btnContinueNotice.disabled = !acceptCondition.checked; });
+    document.getElementById("btnCloseNotice").addEventListener("click", () => closeModal(noticeModal));
+    btnContinueNotice.addEventListener("click", () => { closeModal(noticeModal); openModal(regModal); });
+    document.getElementById("btnCloseModal").addEventListener("click", () => closeModal(regModal));
+
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const payload = {
+          discord: document.getElementById("discord").value.trim(),
+          dbdId: document.getElementById("dbdId").value.trim(),
+          plataforma: document.getElementById("plataforma").value,
+          pais: document.getElementById("pais").value,
+          rol: document.getElementById("rol").value
+        };
+
+        const resp = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await resp.json().catch(() => ({}));
+
+        if (!resp.ok || !result.ok) {
+          alert(result.error || "Ya existe una inscripción con tu IP, Discord o ID de DBD.");
+          return;
+        }
+
+        safeStorageSet("dbd_torneo_ya_inscrito", "1");
+
+        if (result.player) {
+          const normalized = normalizarRegistro(result.player);
+          const exists = registros.some(r => r.uid === normalized.uid);
+          if (!exists) registros.push(normalized);
+        }
+
+        e.target.reset();
+        closeModal(regModal);
+        actualizarUI();
+        alert("Inscripción registrada correctamente.");
+      } catch (err) {
+        console.error("Error enviando inscripción:", err);
+        alert("No se pudo guardar tu inscripción en este momento. Intenta de nuevo.");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    const fillRole = async (role, max, prefix, start) => {
+      if (!isAdminRole()) return;
+      const actual = registros.filter(r => r.rol === role).length;
+      const batch = [];
+      for (let i = actual + 1; i <= max; i++) {
+        const p = normalizarRegistro({
+          uid: `test_${role.replace(/\s+/g, "_")}_${i}_${Date.now()}`,
+          discord: `${prefix}_${i}`,
+          dbdId: `${prefix}#${start + i}`,
+          plataforma: "PC",
+          pais: "Costa Rica",
+          rol: role
+        });
+        registros.push(p);
+        batch.push({
+          uid: p.uid,
+          discord: p.discord,
+          dbd_id: p.dbdId,
+          plataforma: p.plataforma,
+          pais: p.pais,
+          rol: p.rol,
+          match1: p.match1,
+          match2: p.match2
+        });
+      }
+      if (batch.length) {
+        await sb.from("tournament_players").upsert(batch, { onConflict: "uid" });
+      }
+    };
+
+    document.getElementById("btnFillKillers").addEventListener("click", async () => { await fillRole("Killer", MAX_KILLERS, "killer_test", 1000); actualizarUI(); });
+    document.getElementById("btnFillSurvivors").addEventListener("click", async () => { await fillRole("Survivor", MAX_SURVIVORS, "survi_test", 2000); actualizarUI(); });
+    document.getElementById("btnFillSubKillers").addEventListener("click", async () => { await fillRole("Suplente Killer", MAX_SUB_KILLERS, "sup_killer", 3000); actualizarUI(); });
+    document.getElementById("btnFillSubSurvivors").addEventListener("click", async () => { await fillRole("Suplente Survivor", MAX_SUB_SURVIVORS, "sup_survi", 4000); actualizarUI(); });
+    document.getElementById("btnFillAll").addEventListener("click", async () => {
+      await fillRole("Killer", MAX_KILLERS, "killer_test", 1000);
+      await fillRole("Survivor", MAX_SURVIVORS, "survi_test", 2000);
+      actualizarUI();
+    });
+    document.getElementById("btnClearAll").addEventListener("click", async () => {
+      if (!isAdminRole()) return;
+      await sb.from("tournament_players").delete().neq("uid", "");
+      await sb.from("tournament_disqualified").delete().gt("id", 0);
+      registros = [];
+      descalificados = [];
+      teamsState = { activeRound: 1, round1: [], round2: [], playedMatch2Ids: [] };
+      await saveStateToSupabase();
+      actualizarUI();
+    });
+
+    (async () => {
+      iniciarPantallaCarga();
+      await refreshAuthSession();
+      await fetchAllTournamentData();
+      setupRealtime();
+
+      sb.auth.onAuthStateChange(async () => {
+        await refreshAuthSession();
+      });
+    })();
+  </script>
+</body>
+</html>
